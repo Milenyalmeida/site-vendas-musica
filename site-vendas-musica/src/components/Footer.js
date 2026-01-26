@@ -2,6 +2,7 @@
 // na parte inferior do seu site. É como a "assinatura" ou "base" da sua página.
 
 import React from 'react';
+import './Footer.css';
 import { 
   Container, 
   Typography, 

@@ -2,6 +2,7 @@
 // primeira coisa que os usuários veem abaixo do cabeçalho. 
 // É como a "capa do livro" ou "vitrine da loja".
 import React from 'react';
+import './Hero.css';
 import { 
   Container, 
   Typography, 
@@ -23,16 +24,20 @@ const Hero = () => {
       <Container maxWidth="lg">
         <Grid container spacing={4} alignItems="center">
           <Grid item xs={12} md={6}>
+
+            {/* Subtítulo com mais espaço acima */}
             <Typography
-              variant="h1"
-              component="h1"
+              variant="h2"
+              component="h2"
               gutterBottom
-              sx={{
-                fontWeight: 'bold',
-                color: '#ffffff', // Título em BRANCO
-                mb: 3,
-                fontSize: { xs: '2.5rem', md: '3.5rem' },
-                lineHeight: 1.2,
+              sx={{ 
+                mb: 5,
+                color: '#e0e1dd',
+                lineHeight: 1.6,
+                maxWidth: '90%',
+                fontSize: { xs: '2rem', md: '3rem' },
+                mt: 8, // Adicionado para mais espaço acima
+                fontWeight: 'bold'
               }}
             >
               Instrumentos Musicais Artesanais de Alta Qualidade
@@ -43,7 +48,7 @@ const Hero = () => {
               paragraph
               sx={{ 
                 mb: 5,
-                color: '#e0e1dd', // Subtítulo em cinza claro
+                color: '#e0e1dd',
                 lineHeight: 1.6,
                 maxWidth: '90%',
                 fontSize: { xs: '1.2rem', md: '1.5rem' },
@@ -56,7 +61,7 @@ const Hero = () => {
               variant="contained"
               size="large"
               sx={{
-                background: '#ff3d00', // Botão VERMELHO
+                background: '#ff3d00',
                 color: '#ffffff',
                 fontWeight: 'bold',
                 fontSize: '1.1rem',
@@ -66,7 +71,7 @@ const Hero = () => {
                 textTransform: 'uppercase',
                 boxShadow: '0 4px 15px rgba(255, 61, 0, 0.3)',
                 '&:hover': {
-                  background: '#ff5722', // Vermelho mais claro no hover
+                  background: '#ff5722',
                   transform: 'translateY(-2px)',
                   boxShadow: '0 6px 20px rgba(255, 61, 0, 0.4)'
                 },

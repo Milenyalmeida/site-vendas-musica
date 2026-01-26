@@ -1,4 +1,5 @@
 import React from 'react';
+import './Gallery.css';
 import { 
   Container, 
   Typography, 

@@ -1,0 +1,97 @@
+/* Header.css - Estilos complementares */
+
+/* Estilos para o AppBar quando scrolled */
+.MuiAppBar-root.scrolled {
+  background-color: rgba(0, 0, 0, 0.98) !important;
+  padding-top: 5px !important;
+  padding-bottom: 5px !important;
+  border-bottom: 1px solid rgba(255, 61, 0, 0.3) !important;
+}
+
+/* Ajustes para o Toolbar */
+.MuiToolbar-root {
+  min-height: 80px !important;
+}
+
+/* Estilos para o drawer overlay */
+.MuiDrawer-root .MuiBackdrop-root {
+  background-color: rgba(0, 0, 0, 0.7) !important;
+}
+
+/* Animação suave para os botões */
+.MuiButton-root {
+  transition: all 0.3s ease !important;
+}
+
+/* Estilo para o ícone do menu hamburguer */
+.menu-icon {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 30px;
+  height: 24px;
+}
+
+.menu-icon span {
+  display: block;
+  height: 3px;
+  width: 100%;
+  background-color: #fff;
+  border-radius: 2px;
+  transition: all 0.3s ease;
+}
+
+/* Efeito hover para o ícone */
+.MuiIconButton-root:hover .menu-icon span {
+  background-color: #ff3d00;
+}
+
+/* Responsividade extra */
+@media (max-width: 600px) {
+  .MuiTypography-h4 {
+    font-size: 1.2rem !important;
+  }
+  
+  .MuiToolbar-root {
+    min-height: 70px !important;
+    padding: 0 10px !important;
+  }
+}
+
+@media (max-width: 400px) {
+  .MuiTypography-h4 {
+    font-size: 1rem !important;
+    letter-spacing: 0.5px !important;
+  }
+}
+
+/* Dark mode compatível */
+@media (prefers-color-scheme: dark) {
+  .MuiAppBar-root {
+    background-color: rgba(0, 0, 0, 0.95) !important;
+  }
+  
+  .MuiDrawer-paper {
+    background-color: rgba(20, 20, 20, 0.98) !important;
+  }
+}
+
+/* Animação de entrada do drawer */
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.MuiDrawer-paper {
+  animation: slideIn 0.3s ease-out !important;
+}
+
+/* Estilo para itens ativos no menu */
+.MuiListItem-button.active {
+  background-color: rgba(255, 61, 0, 0.2) !important;
+  border-left: 4px solid #ff3d00 !important;
+}
