@@ -1,24 +1,45 @@
-import logo from './logo.svg';
-import './App.css';
+import React from 'react';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import Home from './pages/Home';
+
+const theme = createTheme({
+  palette: {
+    mode: 'dark',
+    primary: {
+      main: '#0d1b2a',     // Azul muito escuro
+    },
+    secondary: {
+      main: '#ff3d00',     // Vermelho/laranja forte
+    },
+    background: {
+      default: '#0d1b2a',  // Fundo azul escuro
+      paper: '#1b3a4b',    // Cards/containers azul médio
+    },
+    text: {
+      primary: '#ffffff',  // Texto branco
+      secondary: '#e0e1dd', // Texto cinza claro
+    },
+  },
+  typography: {
+    fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
+    h1: {
+      fontWeight: 700,
+      color: '#ffffff',
+    },
+    h2: {
+      fontWeight: 600,
+      color: '#ffffff',
+    },
+  },
+});
 
 function App() {
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <Home />
+    </ThemeProvider>
   );
 }
 
