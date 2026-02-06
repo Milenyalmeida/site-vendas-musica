@@ -1,28 +1,44 @@
-import logo from './logo.svg';
-import './App.css';
-import Inicio from './Componentes/Inicio/Inicio';
-import CadProdutos from './Componentes/CadProdutos/CadProdutos';
-import NossosProdutos from './Componentes/NossosProdutos/NossosProdutos';
-import MeusProdutos from './Componentes/MeusProdutos/MeusProdutos';
-import Pagamento from './Componentes/Pagamento/Pagamento';
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
-import EntreContato from './Componentes/EntreContato/EntreContato';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import Home from './pages/Home';
+
+const theme = createTheme({
+  palette: {
+    mode: 'dark',
+    primary: {
+      main: '#0d1b2a',     // Azul muito escuro
+    },
+    secondary: {
+      main: '#ff3d00',     // Vermelho/laranja forte
+    },
+    background: {
+      default: '#0d1b2a',  // Fundo azul escuro
+      paper: '#1b3a4b',    // Cards/containers azul médio
+    },
+    text: {
+      primary: '#ffffff',  // Texto branco
+      secondary: '#e0e1dd', // Texto cinza claro
+    },
+  },
+  typography: {
+    fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
+    h1: {
+      fontWeight: 700,
+      color: '#ffffff',
+    },
+    h2: {
+      fontWeight: 600,
+      color: '#ffffff',
+    },
+  },
+});
 
 function App() {
   return (
-    <div className="App">
-      <Router>
-        <Routes>
-          <Route path="/" element={<Inicio />} />
-          <Route path="/cadastro-produtos" element={<CadProdutos />} />
-          <Route path="/nossos-produtos" element={<NossosProdutos />} />
-          <Route path="/meus-produtos" element={<MeusProdutos />} />
-          <Route path="/pagamento" element={<Pagamento />} />
-          <Route path="/entre-contato" element={<EntreContato />} />
-        </Routes>
-      </Router>
-    
-    </div>
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <Home />
+    </ThemeProvider>
   );
 }
 
