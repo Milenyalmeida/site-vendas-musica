@@ -15,6 +15,7 @@ const Footer = () => {
   return (
     <Box
       component="footer"
+      className="site-footer"
       sx={{
         background: 'rgba(0, 0, 0, 0.2)',
         color: '#ffffff',
@@ -25,7 +26,7 @@ const Footer = () => {
     >
       <Container maxWidth="lg">
         <Grid container spacing={4}>
-          <Grid item xs={12} md={6}>
+          <Grid item xs={12} md={6} className="footer-col">
             <Typography variant="h5" gutterBottom sx={{ 
               color: '#ff3d00', // Vermelho para o título
               fontWeight: 'bold',
@@ -42,29 +43,31 @@ const Footer = () => {
             </Typography>
           </Grid>
           
-          <Grid item xs={12} md={3}>
+          <Grid item xs={12} md={3} className="footer-col">
             <Typography variant="h6" gutterBottom sx={{ color: '#ffffff', mb: 3 }}>
               Links Rápidos
             </Typography>
-            <Link href="#" sx={{ color: 'rgba(255, 255, 255, 0.7)', display: 'block', mb: 2, '&:hover': { color: '#ff3d00' } }}>
-              Produtos
-            </Link>
-            <Link href="#" sx={{ color: 'rgba(255, 255, 255, 0.7)', display: 'block', mb: 2, '&:hover': { color: '#ff3d00' } }}>
-              Nossa História
-            </Link>
-            <Link href="#" sx={{ color: 'rgba(255, 255, 255, 0.7)', display: 'block', mb: 2, '&:hover': { color: '#ff3d00' } }}>
-              Contato
-            </Link>
+            <Box className="footer-links">
+              <Link href="#" className="footer-link" sx={{ color: 'rgba(255, 255, 255, 0.7)', '&:hover': { color: '#ff3d00' } }}>
+                Produtos
+              </Link>
+              <Link href="#" className="footer-link" sx={{ color: 'rgba(255, 255, 255, 0.7)', '&:hover': { color: '#ff3d00' } }}>
+                Nossa História
+              </Link>
+              <Link href="#" className="footer-link" sx={{ color: 'rgba(255, 255, 255, 0.7)', '&:hover': { color: '#ff3d00' } }}>
+                Contato
+              </Link>
+            </Box>
           </Grid>
           
-          <Grid item xs={12} md={3}>
+          <Grid item xs={12} md={3} className="footer-col">
             <Typography variant="h6" gutterBottom sx={{ color: '#ffffff', mb: 3 }}>
               Contato
             </Typography>
-            <Typography variant="body2" sx={{ color: 'rgba(255, 255, 255, 0.7)', mb: 2 }}>
+            <Typography variant="body2" className="footer-contact" sx={{ color: 'rgba(255, 255, 255, 0.7)', mb: 2 }}>
               Email: contato@escobarmusic.com
             </Typography>
-            <Typography variant="body2" sx={{ color: 'rgba(255, 255, 255, 0.7)' }}>
+            <Typography variant="body2" className="footer-contact" sx={{ color: 'rgba(255, 255, 255, 0.7)' }}>
               Telefone: (11) 98765-4321
             </Typography>
           </Grid>

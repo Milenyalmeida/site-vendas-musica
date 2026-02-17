@@ -1,0 +1,20 @@
+.page-home .section-title {
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.15;
+}
+
+.page-home .cta-group {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.page-home .home-image {
+  height: clamp(220px, 45vw, 320px);
+}
+
+@media (max-width: 600px) {
+  .page-home .cta-group .MuiButton-root {
+    width: 100%;
+  }
+}

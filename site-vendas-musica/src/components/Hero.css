@@ -1,288 +1,108 @@
-/* Hero.css - Componente Hero Responsivo */
+/* Hero.css - Visual principal do site */
 
-/* Container principal */
-.hero-container {
+.hero {
   position: relative;
-  width: 100%;
-  min-height: 600px;
+  background: linear-gradient(120deg, rgba(5, 7, 11, 0.95) 0%, rgba(9, 13, 20, 0.85) 55%, rgba(31, 106, 214, 0.12) 100%);
+}
+
+.hero::before,
+.hero::after {
+  content: '';
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(0px);
+  opacity: 0.7;
+  animation: floatSlow 9s ease-in-out infinite;
+}
+
+.hero::before {
+  width: 220px;
+  height: 220px;
+  background: rgba(197, 9, 18, 0.22);
+  top: -40px;
+  right: 10%;
+}
+
+.hero::after {
+  width: 280px;
+  height: 280px;
+  background: rgba(31, 106, 214, 0.18);
+  bottom: -80px;
+  left: 8%;
+}
+
+.hero-showcase {
+  position: relative;
+  border-radius: 26px;
+  background: linear-gradient(160deg, #0b111a 0%, #0f1724 55%, #192334 100%);
+  box-shadow: var(--shadow-strong);
+  padding: 32px;
+  min-height: 320px;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-end;
   overflow: hidden;
-  color: white;
-  text-align: center;
-  padding: 80px 20px;
 }
 
-/* Imagem de fundo ou vídeo */
-.hero-background {
+.hero-disc {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -2;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #f2f4f8 0%, #b4bcc8 35%, #1f6ad6 65%, #0b111a 100%);
+  top: -30px;
+  right: 40px;
+  box-shadow: 0 18px 45px rgba(31, 106, 214, 0.35);
 }
 
-.hero-background-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.hero-video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.hero-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.3));
-  z-index: -1;
-}
-
-/* Conteúdo do Hero */
-.hero-content {
-  max-width: 1200px;
-  width: 100%;
-  z-index: 1;
-  padding: 0 20px;
-}
-
-.hero-title {
-  font-size: 3.5rem;
-  font-weight: 800;
-  margin-bottom: 20px;
-  line-height: 1.2;
-  text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.5);
-}
-
-.hero-subtitle {
-  font-size: 1.5rem;
-  margin-bottom: 30px;
-  line-height: 1.6;
-  max-width: 800px;
-  margin-left: auto;
-  margin-right: auto;
-  text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.5);
-}
-
-/* Botões de ação */
-.hero-cta-buttons {
-  display: flex;
-  gap: 20px;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-top: 40px;
-}
-
-.hero-button {
-  padding: 16px 40px;
-  font-size: 1.1rem;
-  font-weight: 600;
-  border-radius: 50px;
-  border: none;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  min-width: 200px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-
-.hero-button.primary {
-  background-color: #4a6ee0;
-  color: white;
-  box-shadow: 0 4px 15px rgba(74, 110, 224, 0.3);
-}
-
-.hero-button.secondary {
-  background-color: transparent;
-  color: white;
-  border: 2px solid white;
-}
-
-.hero-button:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
-}
-
-.hero-button.primary:hover {
-  background-color: #3a5ed0;
-}
-
-.hero-button.secondary:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-}
-
-/* Estatísticas ou features do hero */
-.hero-stats {
-  display: flex;
-  justify-content: center;
-  gap: 40px;
-  margin-top: 60px;
-  flex-wrap: wrap;
+.hero-panel {
+  position: relative;
+  background: rgba(8, 12, 18, 0.9);
+  border-radius: 18px;
+  padding: 20px 22px;
+  max-width: 320px;
+  box-shadow: 0 12px 30px rgba(5, 7, 11, 0.45);
 }
 
 .hero-stat {
-  text-align: center;
+  min-width: 110px;
 }
 
-.stat-number {
-  font-size: 2.5rem;
-  font-weight: 700;
-  margin-bottom: 5px;
-  color: #4a6ee0;
-}
-
-.stat-label {
-  font-size: 1rem;
-  color: rgba(255, 255, 255, 0.9);
-}
-
-/* Scroll indicator */
-.hero-scroll-indicator {
-  position: absolute;
-  bottom: 30px;
-  left: 50%;
-  transform: translateX(-50%);
-  animation: bounce 2s infinite;
-}
-
-@keyframes bounce {
-  0%, 20%, 50%, 80%, 100% {
-    transform: translateY(0) translateX(-50%);
+@media (max-width: 900px) {
+  .hero-showcase {
+    min-height: 260px;
   }
-  40% {
-    transform: translateY(-10px) translateX(-50%);
-  }
-  60% {
-    transform: translateY(-5px) translateX(-50%);
+
+  .hero-disc {
+    width: 150px;
+    height: 150px;
+    right: 20px;
   }
 }
 
-/* Media Queries para responsividade do Hero */
+@media (max-width: 600px) {
+  .hero {
+    text-align: center;
+  }
 
-/* Tablets (768px a 1024px) */
-@media (max-width: 1024px) {
-  .hero-container {
-    min-height: 500px;
-    padding: 60px 20px;
+  .hero .MuiTypography-root {
+    max-width: 100% !important;
   }
-  
-  .hero-title {
-    font-size: 2.8rem;
-  }
-  
-  .hero-subtitle {
-    font-size: 1.3rem;
-  }
-  
-  .hero-button {
-    padding: 14px 35px;
-    min-width: 180px;
-  }
-}
 
-/* Tablets pequenos (576px a 768px) */
-@media (max-width: 768px) {
-  .hero-container {
-    min-height: 450px;
-    padding: 50px 20px;
-  }
-  
-  .hero-title {
-    font-size: 2.3rem;
-  }
-  
-  .hero-subtitle {
-    font-size: 1.1rem;
-  }
-  
-  .hero-cta-buttons {
-    flex-direction: column;
-    align-items: center;
-    gap: 15px;
-  }
-  
-  .hero-button {
+  .hero .MuiButton-root {
     width: 100%;
-    max-width: 300px;
   }
-  
-  .hero-stats {
-    gap: 30px;
-  }
-  
-  .stat-number {
-    font-size: 2rem;
-  }
-}
 
-/* Celulares (até 576px) */
-@media (max-width: 576px) {
-  .hero-container {
-    min-height: 400px;
-    padding: 40px 15px;
+  .hero-showcase {
+    min-height: 220px;
+    padding: 24px;
   }
-  
-  .hero-title {
-    font-size: 1.8rem;
-  }
-  
-  .hero-subtitle {
-    font-size: 1rem;
-  }
-  
-  .hero-button {
-    padding: 12px 30px;
-    font-size: 1rem;
-  }
-  
-  .hero-stats {
-    gap: 20px;
-  }
-  
-  .stat-number {
-    font-size: 1.8rem;
-  }
-  
-  .stat-label {
-    font-size: 0.9rem;
-  }
-}
 
-/* Telas muito pequenas (até 360px) */
-@media (max-width: 360px) {
-  .hero-container {
-    min-height: 350px;
-    padding: 30px 10px;
+  .hero-panel {
+    max-width: 100%;
   }
-  
-  .hero-title {
-    font-size: 1.6rem;
-  }
-  
-  .hero-subtitle {
-    font-size: 0.9rem;
-  }
-  
-  .hero-content {
-    padding: 0 10px;
-  }
-}
 
-/* Dark mode opcional */
-@media (prefers-color-scheme: dark) {
-  .hero-overlay {
-    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.5));
-  }
-  
-  .hero-button.secondary {
-    border-color: rgba(255, 255, 255, 0.8);
+  .hero-stat {
+    min-width: 0;
+    flex: 1 1 45%;
   }
 }

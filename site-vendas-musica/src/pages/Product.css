@@ -1,0 +1,9 @@
+.page-product .product-media {
+  height: clamp(220px, 50vw, 360px);
+}
+
+@media (max-width: 600px) {
+  .page-product .product-actions .MuiButton-root {
+    width: 100%;
+  }
+}

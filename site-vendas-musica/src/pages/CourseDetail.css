@@ -1,0 +1,10 @@
+.page-course-detail .page-title {
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.15;
+}
+
+@media (max-width: 600px) {
+  .page-course-detail .MuiButton-root {
+    width: 100%;
+  }
+}

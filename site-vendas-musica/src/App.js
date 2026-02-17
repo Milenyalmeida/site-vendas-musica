@@ -1,34 +1,69 @@
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import Header from './components/Header';
+import Footer from './components/Footer';
 import Home from './pages/Home';
+import Marketplace from './pages/Marketplace';
+import Product from './pages/Product';
+import Cart from './pages/Cart';
+import Checkout from './pages/Checkout';
+import Login from './pages/Login';
+import Courses from './pages/Courses';
+import CourseDetail from './pages/CourseDetail';
+import OrderSuccess from './pages/OrderSuccess';
+import NotFound from './pages/NotFound';
 
 const theme = createTheme({
   palette: {
     mode: 'dark',
     primary: {
-      main: '#0d1b2a',     // Azul muito escuro
+      main: '#c50912',
     },
     secondary: {
-      main: '#ff3d00',     // Vermelho/laranja forte
+      main: '#1f6ad6',
     },
     background: {
-      default: '#0d1b2a',  // Fundo azul escuro
-      paper: '#1b3a4b',    // Cards/containers azul médio
+      default: '#05070b',
+      paper: '#0b111a',
     },
     text: {
-      primary: '#ffffff',  // Texto branco
-      secondary: '#e0e1dd', // Texto cinza claro
+      primary: '#f2f4f8',
+      secondary: '#b4bcc8',
     },
   },
   typography: {
-    fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
+    fontFamily: '"Space Grotesk", "Helvetica", "Arial", sans-serif',
     h1: {
+      fontFamily: '"Playfair Display", "Times New Roman", serif',
       fontWeight: 700,
-      color: '#ffffff',
+      color: '#f2f4f8',
+      letterSpacing: '-0.02em',
     },
     h2: {
+      fontFamily: '"Playfair Display", "Times New Roman", serif',
+      fontWeight: 700,
+      color: '#f2f4f8',
+      letterSpacing: '-0.015em',
+    },
+    h3: {
+      fontFamily: '"Playfair Display", "Times New Roman", serif',
       fontWeight: 600,
-      color: '#ffffff',
+      color: '#f2f4f8',
+    },
+    button: {
+      textTransform: 'none',
+      fontWeight: 600,
+      letterSpacing: '0.02em',
+    },
+  },
+  components: {
+    MuiButton: {
+      styleOverrides: {
+        root: {
+          borderRadius: 999,
+        },
+      },
     },
   },
 });
@@ -37,7 +72,22 @@ function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <Home />
+      <BrowserRouter>
+        <Header />
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/marketplace" element={<Marketplace />} />
+          <Route path="/produto/:id" element={<Product />} />
+          <Route path="/carrinho" element={<Cart />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/cursos" element={<Courses />} />
+          <Route path="/curso/:id" element={<CourseDetail />} />
+          <Route path="/pedido/sucesso" element={<OrderSuccess />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+        <Footer />
+      </BrowserRouter>
     </ThemeProvider>
   );
 }

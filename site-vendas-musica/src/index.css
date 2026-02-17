@@ -1,16 +1,101 @@
-body, html, #root{
-  margin: 0;
-  padding: 0;
-  background-color: #0d1b2a;
-  min-height: 100vh;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+:root {
+  --ink: #f2f4f8;
+  --charcoal: #0b111a;
+  --midnight: #05070b;
+  --steel: #192334;
+  --ember: #c50912;
+  --electric: #1f6ad6;
+  --smoke: #b4bcc8;
+  --shadow-strong: 0 28px 70px rgba(5, 7, 11, 0.55);
+  --shadow-soft: 0 20px 45px rgba(5, 7, 11, 0.45);
+  --radius-xl: 26px;
+  --radius-lg: 18px;
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  color: var(--ink);
+  font-family: "Space Grotesk", "Helvetica", "Arial", sans-serif;
+  background-color: var(--midnight);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(197, 9, 18, 0.22), transparent 55%),
+    radial-gradient(circle at 85% 18%, rgba(31, 106, 214, 0.2), transparent 48%),
+    radial-gradient(circle at 12% 85%, rgba(25, 35, 52, 0.45), transparent 50%),
+    linear-gradient(180deg, #04060a 0%, #070b12 50%, #0b111a 100%);
+  background-attachment: fixed;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+.section-title {
+  font-family: "Playfair Display", "Times New Roman", serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.soft-card {
+  border-radius: var(--radius-lg);
+  background: rgba(12, 18, 28, 0.92);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(12px);
+}
+
+.reveal {
+  animation: fadeUp 0.9s ease both;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes floatSlow {
+  from {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+  to {
+    transform: translateY(0px);
+  }
+}
+
+@media (max-width: 900px) {
+  body {
+    background-attachment: scroll;
+  }
 }

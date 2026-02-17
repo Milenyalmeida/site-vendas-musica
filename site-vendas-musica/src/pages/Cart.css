@@ -1,0 +1,5 @@
+@media (max-width: 600px) {
+  .page-cart .cart-header .MuiButton-root {
+    width: 100%;
+  }
+}

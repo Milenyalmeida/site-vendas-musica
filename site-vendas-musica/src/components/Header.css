@@ -2,10 +2,10 @@
 
 /* Estilos para o AppBar quando scrolled */
 .MuiAppBar-root.scrolled {
-  background-color: rgba(0, 0, 0, 0.98) !important;
-  padding-top: 5px !important;
-  padding-bottom: 5px !important;
-  border-bottom: 1px solid rgba(255, 61, 0, 0.3) !important;
+  background-color: rgba(5, 7, 11, 0.96) !important;
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+  border-bottom: 1px solid rgba(197, 9, 18, 0.35) !important;
 }
 
 /* Ajustes para o Toolbar */
@@ -15,7 +15,7 @@
 
 /* Estilos para o drawer overlay */
 .MuiDrawer-root .MuiBackdrop-root {
-  background-color: rgba(0, 0, 0, 0.7) !important;
+  background-color: rgba(4, 6, 10, 0.6) !important;
 }
 
 /* Animação suave para os botões */
@@ -36,14 +36,14 @@
   display: block;
   height: 3px;
   width: 100%;
-  background-color: #fff;
+  background-color: #f2f4f8;
   border-radius: 2px;
   transition: all 0.3s ease;
 }
 
 /* Efeito hover para o ícone */
 .MuiIconButton-root:hover .menu-icon span {
-  background-color: #ff3d00;
+  background-color: #c50912;
 }
 
 /* Responsividade extra */
@@ -53,8 +53,16 @@
   }
   
   .MuiToolbar-root {
-    min-height: 70px !important;
+    min-height: 64px !important;
     padding: 0 10px !important;
+  }
+
+  .MuiAppBar-root .MuiTypography-h6 {
+    font-size: 1rem !important;
+  }
+
+  .MuiAppBar-root .MuiTypography-caption {
+    font-size: 0.6rem !important;
   }
 }
 
@@ -62,17 +70,6 @@
   .MuiTypography-h4 {
     font-size: 1rem !important;
     letter-spacing: 0.5px !important;
-  }
-}
-
-/* Dark mode compatível */
-@media (prefers-color-scheme: dark) {
-  .MuiAppBar-root {
-    background-color: rgba(0, 0, 0, 0.95) !important;
-  }
-  
-  .MuiDrawer-paper {
-    background-color: rgba(20, 20, 20, 0.98) !important;
   }
 }
 

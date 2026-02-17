@@ -1,0 +1,5 @@
+@media (max-width: 600px) {
+  .page-checkout .payment-toggle .MuiButton-root {
+    width: 100%;
+  }
+}
