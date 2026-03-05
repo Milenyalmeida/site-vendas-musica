@@ -1,0 +1,97 @@
+.page-musician.form .soft-card {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.form-hero {
+  background: linear-gradient(135deg, rgba(31, 106, 214, 0.2), rgba(197, 9, 18, 0.25));
+  position: relative;
+  overflow: hidden;
+}
+
+.form-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.08), transparent 55%);
+  pointer-events: none;
+}
+
+.form-kicker {
+  display: inline-flex;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 20, 30, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  letter-spacing: 0.12em;
+  color: rgba(242, 244, 248, 0.85);
+  margin-bottom: 16px;
+}
+
+.form-section {
+  background: rgba(10, 16, 24, 0.82);
+}
+
+.form-section-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 24px;
+}
+
+.form-section-subtitle {
+  color: rgba(180, 188, 200, 0.7);
+  font-size: 0.92rem;
+}
+
+.tag-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.preview-card {
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(8, 12, 18, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.image-dropzone {
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px dashed rgba(242, 244, 248, 0.35);
+  background: linear-gradient(135deg, rgba(8, 12, 18, 0.7), rgba(15, 22, 32, 0.6));
+  min-height: 170px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.image-hint {
+  color: rgba(180, 188, 200, 0.75);
+  margin-top: 6px;
+  font-size: 0.85rem;
+}
+
+.form-actions {
+  margin-top: 24px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.page-musician.form .MuiOutlinedInput-root {
+  background: rgba(8, 12, 18, 0.8);
+  border-radius: 14px;
+}
+
+.page-musician.form .MuiInputLabel-root {
+  color: rgba(180, 188, 200, 0.85);
+}
+
+@media (min-width: 900px) {
+  .form-side .sticky-stack {
+    position: sticky;
+    top: 120px;
+  }
+}

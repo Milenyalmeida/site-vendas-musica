@@ -1,0 +1,26 @@
+import User from './User.js';
+import Product from './Product.js';
+import ProductImage from './ProductImage.js';
+import Order from './Order.js';
+import OrderItem from './OrderItem.js';
+import Payment from './Payment.js';
+
+User.hasMany(Product, { foreignKey: 'ownerId' });
+Product.belongsTo(User, { foreignKey: 'ownerId', as: 'owner' });
+
+Product.hasMany(ProductImage, { foreignKey: 'productId', as: 'images' });
+ProductImage.belongsTo(Product, { foreignKey: 'productId' });
+
+User.hasMany(Order, { foreignKey: 'userId' });
+Order.belongsTo(User, { foreignKey: 'userId', as: 'customer' });
+
+Order.hasMany(OrderItem, { foreignKey: 'orderId', as: 'items' });
+OrderItem.belongsTo(Order, { foreignKey: 'orderId' });
+
+Product.hasMany(OrderItem, { foreignKey: 'productId' });
+OrderItem.belongsTo(Product, { foreignKey: 'productId' });
+
+Order.hasMany(Payment, { foreignKey: 'orderId', as: 'payments' });
+Payment.belongsTo(Order, { foreignKey: 'orderId' });
+
+export { User, Product, ProductImage, Order, OrderItem, Payment };

@@ -1,6 +1,6 @@
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import Home from './pages/Home';
@@ -13,6 +13,9 @@ import Courses from './pages/Courses';
 import CourseDetail from './pages/CourseDetail';
 import OrderSuccess from './pages/OrderSuccess';
 import NotFound from './pages/NotFound';
+import MusicianDashboard from './pages/MusicianDashboard';
+import MusicianProductForm from './pages/MusicianProductForm';
+import { isMusicianLoggedIn } from './utils/musicianAuth';
 
 const theme = createTheme({
   palette: {
@@ -69,6 +72,14 @@ const theme = createTheme({
 });
 
 function App() {
+  const MusicianRoute = ({ children }) => {
+    if (!isMusicianLoggedIn()) {
+      return <Navigate to="/login" replace />;
+    }
+
+    return children;
+  };
+
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
@@ -81,6 +92,22 @@ function App() {
           <Route path="/carrinho" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/login" element={<Login />} />
+          <Route
+            path="/musico"
+            element={
+              <MusicianRoute>
+                <MusicianDashboard />
+              </MusicianRoute>
+            }
+          />
+          <Route
+            path="/musico/novo"
+            element={
+              <MusicianRoute>
+                <MusicianProductForm />
+              </MusicianRoute>
+            }
+          />
           <Route path="/cursos" element={<Courses />} />
           <Route path="/curso/:id" element={<CourseDetail />} />
           <Route path="/pedido/sucesso" element={<OrderSuccess />} />

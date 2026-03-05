@@ -1,0 +1,103 @@
+.page-musician {
+  position: relative;
+}
+
+.musician-hero {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(135deg, rgba(31, 106, 214, 0.2), rgba(197, 9, 18, 0.25));
+  position: relative;
+  overflow: hidden;
+}
+
+.musician-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.08), transparent 55%);
+  pointer-events: none;
+}
+
+.musician-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 20, 30, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 16px;
+}
+
+.musician-hero-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.musician-profile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.profile-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(12, 18, 28, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.payout-card {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(160deg, rgba(8, 12, 18, 0.95), rgba(12, 18, 28, 0.8));
+}
+
+.stat-card {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(10, 16, 24, 0.75);
+}
+
+.highlight-card {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(12, 18, 28, 0.82);
+}
+
+.musician-product {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.product-cover {
+  height: 140px;
+  border-radius: 16px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  color: rgba(242, 244, 248, 0.7);
+  background: linear-gradient(135deg, rgba(31, 106, 214, 0.25), rgba(197, 9, 18, 0.25));
+}
+
+.musician-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.musician-actions {
+  display: flex;
+  gap: 12px;
+  padding: 0 20px 24px;
+  flex-wrap: wrap;
+}

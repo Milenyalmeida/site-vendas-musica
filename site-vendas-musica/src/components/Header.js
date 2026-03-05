@@ -15,15 +15,18 @@ import {
   TextField,
   InputAdornment
 } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import MenuIcon from '@mui/icons-material/Menu';
 import CloseIcon from '@mui/icons-material/Close';
 import SearchIcon from '@mui/icons-material/Search';
 import GoogleIcon from '@mui/icons-material/Google';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
+import { getMusicianProfile, logoutMusician } from '../utils/musicianAuth';
 
 const Header = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [musicianProfile, setMusicianProfile] = useState(null);
+  const location = useLocation();
   
   const navItems = [
     { label: 'Inicio', to: '/' },
@@ -48,6 +51,25 @@ const Header = () => {
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  useEffect(() => {
+    const syncProfile = () => {
+      setMusicianProfile(getMusicianProfile());
+    };
+
+    syncProfile();
+    window.addEventListener('storage', syncProfile);
+    return () => window.removeEventListener('storage', syncProfile);
+  }, []);
+
+  useEffect(() => {
+    setMusicianProfile(getMusicianProfile());
+  }, [location]);
+
+  const handleMusicianLogout = () => {
+    logoutMusician();
+    setMusicianProfile(null);
+  };
 
   const drawer = (
     <Box
@@ -104,6 +126,27 @@ const Header = () => {
         ))}
       </List>
       <Box sx={{ px: 3, mt: 3 }}>
+        {musicianProfile?.isOwner ? (
+          <Button
+            fullWidth
+            variant="contained"
+            component={RouterLink}
+            to="/musico"
+            sx={{ backgroundColor: '#c50912', mb: 2 }}
+          >
+            Painel do musico
+          </Button>
+        ) : null}
+        {musicianProfile?.isOwner ? (
+          <Button
+            fullWidth
+            variant="text"
+            onClick={handleMusicianLogout}
+            sx={{ color: 'rgba(242, 244, 248, 0.7)', mb: 2 }}
+          >
+            Sair do painel
+          </Button>
+        ) : null}
         <Button
           fullWidth
           variant="outlined"
@@ -240,6 +283,20 @@ const Header = () => {
                   {item.label}
                 </Button>
               ))}
+              {musicianProfile?.isOwner ? (
+                <Button
+                  variant="contained"
+                  component={RouterLink}
+                  to="/musico"
+                  sx={{
+                    backgroundColor: '#c50912',
+                    px: 2,
+                    fontSize: '0.78rem'
+                  }}
+                >
+                  Painel do musico
+                </Button>
+              ) : null}
               <Button 
                 variant="outlined"
                 startIcon={<GoogleIcon />}
@@ -258,6 +315,15 @@ const Header = () => {
               >
                 Login Google
               </Button>
+              {musicianProfile?.isOwner ? (
+                <Button
+                  variant="text"
+                  onClick={handleMusicianLogout}
+                  sx={{ color: 'rgba(242, 244, 248, 0.7)', fontSize: '0.78rem' }}
+                >
+                  Sair do painel
+                </Button>
+              ) : null}
               <IconButton
                 aria-label="carrinho"
                 component={RouterLink}

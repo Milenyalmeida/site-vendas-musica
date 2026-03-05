@@ -1,0 +1,41 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: site-vendas-postgres
+    environment:
+      POSTGRES_DB: site_vendas_musica
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - '5433:5432'
+
+  backend:
+    build:
+      context: ./backend
+    container_name: site-vendas-backend
+    environment:
+      PORT: 4000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: site_vendas_musica
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: change_me
+      OWNER_EMAILS: dono@escobarstore.com,admin@escobarstore.com
+      GOOGLE_CLIENT_ID: change_me
+      GOOGLE_CLIENT_SECRET: change_me
+      GOOGLE_CALLBACK_URL: http://localhost:4000/auth/google/callback
+      FRONTEND_URL: http://localhost:3000
+      MP_ACCESS_TOKEN: change_me
+      MP_WEBHOOK_URL: http://localhost:4000/webhooks/mercadopago
+    depends_on:
+      - postgres
+    ports:
+      - '4000:4000'
+
+volumes:
+  postgres_data:
