@@ -1,44 +1,88 @@
 # Backend - Site Vendas Musica
 
-## Quick start
+API Node.js/Express com:
+- autenticacao local (email + senha) com JWT
+- Sequelize + PostgreSQL
+- checkout Mercado Pago
 
-1. Copy `.env.example` to `.env` and update secrets if needed.
-2. Install dependencies:
+## Rodar local
+
+1. Copie `.env.example` para `.env`.
+2. Instale dependencias:
    - `npm install`
-3. Start the API:
+3. Rode em desenvolvimento:
    - `npm run dev`
 
-## OAuth Google (real)
+API padrao: `http://localhost:4000`
 
-Configure:
+## Variaveis obrigatorias
 
-- `GOOGLE_CLIENT_ID`
-- `GOOGLE_CLIENT_SECRET`
-- `GOOGLE_CALLBACK_URL` (ex: `http://localhost:4000/auth/google/callback`)
-
-Access:
-
-- `GET /auth/google` to start OAuth.
-
-## Pagamentos Mercado Pago
-
-Configure:
-
+- `PORT`
+- `DB_HOST`
+- `DB_PORT`
+- `DB_NAME`
+- `DB_USER`
+- `DB_PASSWORD`
+- `JWT_SECRET`
+- `OWNER_EMAILS`
+- `FRONTEND_URL`
 - `MP_ACCESS_TOKEN`
 - `MP_WEBHOOK_URL`
 
-Checkout:
+## Tabelas de autenticacao
 
-- `POST /orders/checkout` with items to receive `checkoutUrl`.
+Com `sequelize.sync()`, o backend cria automaticamente:
+- `users`
+- `user_credentials`
 
-Webhook:
+`user_credentials` armazena hash de senha e se relaciona 1:1 com `users`.
 
-- `POST /webhooks/mercadopago` handles payment updates.
+## Regras de permissao
 
-## Docker (backend + Postgres)
+- Usuario autenticado recebe JWT.
+- Se o email estiver em `OWNER_EMAILS`, o usuario ganha role `owner`.
+- Somente `owner` consegue criar/editar/deletar produtos.
 
-From the repo root:
+## Endpoints
+
+### Auth
+
+- `POST /auth/register`
+  - cria conta com `name`, `email`, `password`
+- `POST /auth/login`
+  - entra com `email`, `password`
+- `GET /auth/me`
+  - retorna usuario atual via token
+
+### Produtos
+
+- `GET /products`
+- `GET /products/:id`
+- `GET /products/admin/all` (owner)
+- `POST /products` (owner)
+- `PUT /products/:id` (owner do proprio produto)
+- `DELETE /products/:id` (owner do proprio produto)
+- `POST /products/:id/images` (owner do proprio produto)
+
+### Pedidos
+
+- `POST /orders/checkout`
+
+### Webhook
+
+- `POST /webhooks/mercadopago`
+
+## Docker
+
+Na raiz do projeto:
 
 - `docker compose up --build`
 
-API runs at `http://localhost:4000`.
+Servicos:
+- Postgres: `localhost:5433`
+- Backend: `localhost:4000`
+
+## Dicas
+
+- Se o checkout falhar, valide `MP_ACCESS_TOKEN` e `FRONTEND_URL`.
+- Para webhook local, use URL publica (ngrok/cloudflared) em `MP_WEBHOOK_URL`.

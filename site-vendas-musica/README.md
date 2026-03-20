@@ -1,70 +1,113 @@
-# Getting Started with Create React App
+# Site Vendas Musica
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Projeto full-stack com:
+- frontend em React
+- backend em Node.js + Express + Sequelize
+- PostgreSQL
+- autenticacao local com login/cadastro (email e senha)
+- checkout Mercado Pago
+- painel de owner para publicar produtos
 
-## Available Scripts
+## 1) Requisitos
 
-In the project directory, you can run:
+- Node.js 20+
+- npm
+- Docker Desktop (opcional)
 
-### `npm start`
+## 2) Estrutura
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+- frontend: pasta raiz
+- backend API: pasta `backend`
+- banco: PostgreSQL
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## 3) Configurar variaveis
 
-### `npm test`
+### Frontend
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+1. Copie `.env.example` para `.env` na raiz.
+2. Ajuste:
+   - `REACT_APP_API_URL=http://localhost:4000`
 
-### `npm run build`
+### Backend
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+1. Copie `backend/.env.example` para `backend/.env`.
+2. Configure:
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+- Banco:
+  - `DB_HOST`
+  - `DB_PORT`
+  - `DB_NAME`
+  - `DB_USER`
+  - `DB_PASSWORD`
+- Auth:
+  - `JWT_SECRET`
+  - `OWNER_EMAILS` (emails que podem acessar o painel owner)
+  - `FRONTEND_URL`
+- Pagamento:
+  - `MP_ACCESS_TOKEN`
+  - `MP_WEBHOOK_URL`
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## 4) Subir banco e backend
 
-### `npm run eject`
+### Opcao A: Docker
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+Na raiz:
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+- `docker compose up --build`
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+Servicos:
+- Postgres em `localhost:5433`
+- API em `http://localhost:4000`
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+### Opcao B: backend local
 
-## Learn More
+No backend:
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+- `cd backend`
+- `npm install`
+- `npm run dev`
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+## 5) Subir frontend
 
-### Code Splitting
+Na raiz:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+- `npm install`
+- `npm start`
 
-### Analyzing the Bundle Size
+Frontend em `http://localhost:3000`.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+## 6) Fluxo completo
 
-### Making a Progressive Web App
+1. Acesse `http://localhost:3000/login`.
+2. Use **Fazer login** ou **Criar cadastro**.
+3. Se o email estiver em `OWNER_EMAILS`, o usuario entra como owner.
+4. Owner pode criar produto em `/musico/novo`.
+5. Produto publicado aparece no marketplace.
+6. Cliente adiciona ao carrinho e paga via Mercado Pago.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+## 7) Tabelas criadas automaticamente
 
-### Advanced Configuration
+Com `sequelize.sync()`, o backend cria as tabelas necessarias para autenticacao:
+- `users`
+- `user_credentials`
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+E as tabelas de dominio:
+- `products`, `product_images`
+- `orders`, `order_items`, `payments`
 
-### Deployment
+## 8) Endpoints principais
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- Auth:
+  - `POST /auth/register`
+  - `POST /auth/login`
+  - `GET /auth/me`
+- Produtos:
+  - `GET /products`
+  - `GET /products/:id`
+  - `GET /products/admin/all` (owner)
+  - `POST /products` (owner)
+  - `POST /products/:id/images` (owner)
+- Pedidos:
+  - `POST /orders/checkout`
+- Webhook:
+  - `POST /webhooks/mercadopago`

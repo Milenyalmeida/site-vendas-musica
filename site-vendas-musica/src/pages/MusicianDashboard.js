@@ -1,35 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Box, Container, Typography, Button, Grid, Card, CardContent, Chip, Divider } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import './MusicianDashboard.css';
-import { getMusicianProfile } from '../utils/musicianAuth';
-
-const productCards = [
-  {
-    id: 'aurora-clean',
-    title: 'Preset Aurora Clean',
-    type: 'Preset',
-    price: 'R$ 59',
-    status: 'Publicado',
-    revenue: 'R$ 1.320'
-  },
-  {
-    id: 'drive-fusion',
-    title: 'Pack Drive Fusion',
-    type: 'Pack',
-    price: 'R$ 89',
-    status: 'Em analise',
-    revenue: 'R$ 580'
-  },
-  {
-    id: 'rig-pro',
-    title: 'Pedalboard Rig Pro',
-    type: 'Pedalboard',
-    price: 'R$ 560',
-    status: 'Rascunho',
-    revenue: 'R$ 0'
-  }
-];
+import { formatCurrency, apiRequest } from '../utils/api';
+import { getAuthUser } from '../utils/auth';
 
 const insights = [
   { label: 'Vendas na ultima semana', value: '23' },
@@ -44,14 +18,51 @@ const highlights = [
   { title: 'Repasse pronto', desc: 'Saldo disponivel para saque em 3 dias.' }
 ];
 
+const statusLabels = {
+  published: 'Publicado',
+  draft: 'Rascunho'
+};
+
 const statusColors = {
   Publicado: 'rgba(31, 106, 214, 0.25)',
-  'Em analise': 'rgba(197, 9, 18, 0.25)',
   Rascunho: 'rgba(180, 188, 200, 0.2)'
 };
 
 const MusicianDashboard = () => {
-  const profile = getMusicianProfile();
+  const profile = getAuthUser();
+  const [products, setProducts] = useState([]);
+  const [loadingProducts, setLoadingProducts] = useState(false);
+  const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    let canceled = false;
+
+    const loadProducts = async () => {
+      setLoadingProducts(true);
+      setLoadError('');
+
+      try {
+        const data = await apiRequest('/products/admin/all');
+        if (!canceled) {
+          setProducts(Array.isArray(data) ? data : []);
+        }
+      } catch (error) {
+        if (!canceled) {
+          setLoadError(error.message || 'Nao foi possivel carregar seus produtos.');
+        }
+      } finally {
+        if (!canceled) {
+          setLoadingProducts(false);
+        }
+      }
+    };
+
+    loadProducts();
+
+    return () => {
+      canceled = true;
+    };
+  }, []);
 
   return (
     <Box className="page-musician" sx={{ pt: { xs: 12, md: 16 }, pb: { xs: 8, md: 10 } }}>
@@ -86,7 +97,7 @@ const MusicianDashboard = () => {
                 <Box className="profile-avatar">{profile?.name?.slice(0, 2).toUpperCase() || 'MS'}</Box>
                 <Box>
                   <Typography variant="subtitle1">{profile?.name || 'Musico Independente'}</Typography>
-                  <Typography sx={{ color: 'rgba(180, 188, 200, 0.75)' }}>{profile?.handle || '@palco.session'}</Typography>
+                  <Typography sx={{ color: 'rgba(180, 188, 200, 0.75)' }}>{profile?.email || 'musico@escobarstore.com'}</Typography>
                 </Box>
               </Box>
             </Box>
@@ -136,48 +147,97 @@ const MusicianDashboard = () => {
           <Typography variant="h3" sx={{ fontSize: { xs: '1.6rem', md: '2rem' } }}>
             Seus produtos
           </Typography>
-          <Button variant="text" sx={{ color: '#f2f4f8' }}>
-            Filtrar por status
+          <Button variant="text" component={RouterLink} to="/musico/novo" sx={{ color: '#f2f4f8' }}>
+            Publicar novo
           </Button>
         </Box>
 
+        {loadError ? (
+          <Box className="soft-card" sx={{ p: 3, mb: 3, border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+            <Typography sx={{ color: '#f28f8f' }}>{loadError}</Typography>
+          </Box>
+        ) : null}
+
+        {loadingProducts ? (
+          <Box className="soft-card" sx={{ p: 3, border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+            <Typography sx={{ color: 'rgba(180, 188, 200, 0.85)' }}>Carregando produtos...</Typography>
+          </Box>
+        ) : null}
+
+        {!loadingProducts && products.length === 0 ? (
+          <Box className="soft-card" sx={{ p: 4, border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+            <Typography sx={{ color: '#f2f4f8', mb: 1, fontWeight: 600 }}>
+              Nenhum produto cadastrado ainda.
+            </Typography>
+            <Typography sx={{ color: 'rgba(180, 188, 200, 0.85)', mb: 3 }}>
+              Crie seu primeiro produto para aparecer no marketplace e vender pelo checkout.
+            </Typography>
+            <Button variant="contained" component={RouterLink} to="/musico/novo" sx={{ backgroundColor: '#c50912' }}>
+              Cadastrar produto
+            </Button>
+          </Box>
+        ) : null}
+
         <Grid container spacing={3}>
-          {productCards.map((product) => (
-            <Grid item xs={12} md={4} key={product.id}>
-              <Card className="soft-card musician-product" sx={{ border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                <CardContent>
-                  <Box className="product-cover">Imagem do produto</Box>
-                  <Chip
-                    label={product.status}
-                    size="small"
-                    sx={{
-                      mb: 2,
-                      backgroundColor: statusColors[product.status] || 'rgba(31, 106, 214, 0.2)',
-                      color: '#f2f4f8'
-                    }}
-                  />
-                  <Typography variant="h6" sx={{ mb: 1 }}>
-                    {product.title}
-                  </Typography>
-                  <Typography sx={{ color: 'rgba(180, 188, 200, 0.85)', mb: 2 }}>
-                    {product.type}
-                  </Typography>
-                  <Box className="musician-meta">
-                    <Typography sx={{ color: '#1f6ad6', fontWeight: 700 }}>{product.price}</Typography>
-                    <Typography sx={{ color: 'rgba(180, 188, 200, 0.7)' }}>{product.revenue} no mes</Typography>
+          {products.map((product) => {
+            const statusLabel = statusLabels[product.status] || 'Em analise';
+            const imageUrl = product.images?.[0]?.url;
+
+            return (
+              <Grid item xs={12} md={4} key={product.id}>
+                <Card className="soft-card musician-product" sx={{ border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                  <CardContent>
+                    <Box
+                      className="product-cover"
+                      sx={
+                        imageUrl
+                          ? {
+                              backgroundImage: `url(${imageUrl})`,
+                              backgroundSize: 'cover',
+                              backgroundPosition: 'center'
+                            }
+                          : undefined
+                      }
+                    >
+                      {imageUrl ? '' : 'Imagem do produto'}
+                    </Box>
+                    <Chip
+                      label={statusLabel}
+                      size="small"
+                      sx={{
+                        mb: 2,
+                        backgroundColor: statusColors[statusLabel] || 'rgba(31, 106, 214, 0.2)',
+                        color: '#f2f4f8'
+                      }}
+                    />
+                    <Typography variant="h6" sx={{ mb: 1 }}>
+                      {product.title}
+                    </Typography>
+                    <Typography sx={{ color: 'rgba(180, 188, 200, 0.85)', mb: 2 }}>
+                      {product.category}
+                    </Typography>
+                    <Box className="musician-meta">
+                      <Typography sx={{ color: '#1f6ad6', fontWeight: 700 }}>{formatCurrency(product.price)}</Typography>
+                      <Typography sx={{ color: 'rgba(180, 188, 200, 0.7)' }}>
+                        ID: {product.id.slice(0, 8)}...
+                      </Typography>
+                    </Box>
+                  </CardContent>
+                  <Box className="musician-actions">
+                    {product.status === 'published' ? (
+                      <Button variant="outlined" component={RouterLink} to={`/produto/${product.id}`} sx={{ borderColor: 'rgba(242, 244, 248, 0.35)', color: '#f2f4f8' }}>
+                        Ver pagina
+                      </Button>
+                    ) : (
+                      <Typography sx={{ color: 'rgba(180, 188, 200, 0.75)' }}>
+                        Produto em rascunho
+                      </Typography>
+                    )}
                   </Box>
-                </CardContent>
-                <Box className="musician-actions">
-                  <Button variant="contained" sx={{ backgroundColor: '#1f6ad6' }}>
-                    Editar
-                  </Button>
-                  <Button variant="outlined" sx={{ borderColor: 'rgba(242, 244, 248, 0.35)', color: '#f2f4f8' }}>
-                    Ver pagina
-                  </Button>
-                </Box>
-              </Card>
-            </Grid>
-          ))}
+                </Card>
+              </Grid>
+            );
+          })}
         </Grid>
       </Container>
     </Box>

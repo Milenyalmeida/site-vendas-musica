@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Box,
   Container,
@@ -10,12 +10,125 @@ import {
   Chip,
   Divider
 } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import './MusicianProductForm.css';
+import { apiRequest, formatCurrency } from '../utils/api';
 
 const tagOptions = ['Preset', 'Pack', 'Pedalboard', 'Curso', 'Live Pack', 'Bundle'];
 
+const initialForm = {
+  title: '',
+  category: 'Preset',
+  price: '',
+  description: '',
+  status: 'draft',
+  coverUrl: '',
+  galleryUrls: '',
+  fileFormat: '',
+  fileSize: '',
+  downloadLink: '',
+  usagePolicy: ''
+};
+
+const parseGalleryUrls = (rawValue) =>
+  Array.from(
+    new Set(
+      String(rawValue || '')
+        .split(/\r?\n|,/)
+        .map((item) => item.trim())
+        .filter(Boolean)
+    )
+  ).slice(0, 5);
+
 const MusicianProductForm = () => {
+  const navigate = useNavigate();
+  const [form, setForm] = useState(initialForm);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const previewPrice = useMemo(() => {
+    const parsed = Number(form.price);
+    if (!Number.isFinite(parsed) || parsed <= 0) return 'R$ 0,00';
+    return formatCurrency(parsed);
+  }, [form.price]);
+
+  const updateField = (field) => (event) => {
+    setForm((prev) => ({
+      ...prev,
+      [field]: event.target.value
+    }));
+  };
+
+  const handleSubmit = async () => {
+    setError('');
+    setSuccess('');
+
+    const payload = {
+      title: form.title.trim(),
+      description: form.description.trim(),
+      category: form.category,
+      price: Number(form.price),
+      status: form.status
+    };
+
+    if (!payload.title || !payload.description || !payload.category || !Number.isFinite(payload.price) || payload.price <= 0) {
+      setError('Preencha titulo, descricao, categoria e preco valido.');
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      const product = await apiRequest('/products', {
+        method: 'POST',
+        body: payload
+      });
+
+      const imageRequests = [];
+
+      if (form.coverUrl.trim()) {
+        imageRequests.push(
+          apiRequest(`/products/${product.id}/images`, {
+            method: 'POST',
+            body: {
+              url: form.coverUrl.trim(),
+              type: 'cover'
+            }
+          })
+        );
+      }
+
+      const galleryUrls = parseGalleryUrls(form.galleryUrls);
+      galleryUrls.forEach((url) => {
+        imageRequests.push(
+          apiRequest(`/products/${product.id}/images`, {
+            method: 'POST',
+            body: {
+              url,
+              type: 'gallery'
+            }
+          })
+        );
+      });
+
+      if (imageRequests.length) {
+        await Promise.all(imageRequests);
+      }
+
+      setSuccess('Produto cadastrado com sucesso no banco de dados.');
+      setForm(initialForm);
+
+      setTimeout(() => {
+        navigate('/musico');
+      }, 900);
+    } catch (requestError) {
+      setError(requestError.message || 'Nao foi possivel salvar o produto.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <Box className="page-musician form" sx={{ pt: { xs: 12, md: 16 }, pb: { xs: 8, md: 10 } }}>
       <Container maxWidth="lg">
@@ -27,7 +140,7 @@ const MusicianProductForm = () => {
             Novo produto
           </Typography>
           <Typography sx={{ color: 'rgba(180, 188, 200, 0.85)', maxWidth: 640 }}>
-            Preencha os detalhes do seu preset, pack ou curso. So quem estiver logado como musico pode publicar.
+            Preencha os detalhes do seu preset, pack ou curso. So quem estiver logado como owner pode publicar.
           </Typography>
         </Box>
 
@@ -45,10 +158,12 @@ const MusicianProductForm = () => {
                     label="Nome do produto"
                     placeholder="Ex: Preset Aurora Clean"
                     variant="outlined"
+                    value={form.title}
+                    onChange={updateField('title')}
                   />
                 </Grid>
                 <Grid item xs={12} sm={6}>
-                  <TextField select fullWidth label="Categoria" defaultValue="Preset">
+                  <TextField select fullWidth label="Categoria" value={form.category} onChange={updateField('category')}>
                     {tagOptions.map((option) => (
                       <MenuItem key={option} value={option}>
                         {option}
@@ -57,7 +172,13 @@ const MusicianProductForm = () => {
                   </TextField>
                 </Grid>
                 <Grid item xs={12} sm={6}>
-                  <TextField fullWidth label="Preco" placeholder="R$ 79" />
+                  <TextField fullWidth label="Preco" placeholder="79" value={form.price} onChange={updateField('price')} />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <TextField select fullWidth label="Status" value={form.status} onChange={updateField('status')}>
+                    <MenuItem value="draft">Rascunho</MenuItem>
+                    <MenuItem value="published">Publicado</MenuItem>
+                  </TextField>
                 </Grid>
                 <Grid item xs={12}>
                   <TextField
@@ -65,7 +186,9 @@ const MusicianProductForm = () => {
                     multiline
                     rows={4}
                     label="Descricao"
-                    placeholder="Conte a historia do timbre, equipamentos usados e aplicacao." 
+                    placeholder="Conte a historia do timbre, equipamentos usados e aplicacao."
+                    value={form.description}
+                    onChange={updateField('description')}
                   />
                 </Grid>
               </Grid>
@@ -74,31 +197,28 @@ const MusicianProductForm = () => {
             <Box className="soft-card form-section" sx={{ p: { xs: 3, md: 4 }, mb: 3 }}>
               <Box className="form-section-header">
                 <Typography variant="h5">Imagens do produto</Typography>
-                <Typography className="form-section-subtitle">Capa e galeria que fazem vender.</Typography>
+                <Typography className="form-section-subtitle">Use links validos para salvar no banco.</Typography>
               </Box>
-              <Typography sx={{ color: 'rgba(180, 188, 200, 0.85)', mb: 3 }}>
-                Envie uma capa e ate 5 imagens de apoio para dar contexto ao timbre.
-              </Typography>
               <Grid container spacing={2}>
-                <Grid item xs={12} sm={6}>
-                  <Box className="image-dropzone">
-                    <Typography variant="subtitle2">Capa principal</Typography>
-                    <Typography className="image-hint">PNG ou JPG, minimo 1400x1400</Typography>
-                    <Button variant="outlined" component="label" sx={{ mt: 2, borderColor: 'rgba(242, 244, 248, 0.35)', color: '#f2f4f8' }}>
-                      Selecionar imagem
-                      <input hidden accept="image/*" type="file" />
-                    </Button>
-                  </Box>
+                <Grid item xs={12}>
+                  <TextField
+                    fullWidth
+                    label="URL da capa"
+                    placeholder="https://seu-cdn.com/capa.jpg"
+                    value={form.coverUrl}
+                    onChange={updateField('coverUrl')}
+                  />
                 </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Box className="image-dropzone">
-                    <Typography variant="subtitle2">Galeria do produto</Typography>
-                    <Typography className="image-hint">Ate 5 imagens para detalhes do setup</Typography>
-                    <Button variant="outlined" component="label" sx={{ mt: 2, borderColor: 'rgba(242, 244, 248, 0.35)', color: '#f2f4f8' }}>
-                      Enviar imagens
-                      <input hidden accept="image/*" type="file" multiple />
-                    </Button>
-                  </Box>
+                <Grid item xs={12}>
+                  <TextField
+                    fullWidth
+                    multiline
+                    rows={4}
+                    label="URLs da galeria"
+                    placeholder="Cole uma URL por linha (maximo 5)"
+                    value={form.galleryUrls}
+                    onChange={updateField('galleryUrls')}
+                  />
                 </Grid>
               </Grid>
             </Box>
@@ -106,20 +226,22 @@ const MusicianProductForm = () => {
             <Box className="soft-card form-section" sx={{ p: { xs: 3, md: 4 } }}>
               <Box className="form-section-header">
                 <Typography variant="h5">Arquivos e licenca</Typography>
-                <Typography className="form-section-subtitle">Entrega digital e termos claros.</Typography>
+                <Typography className="form-section-subtitle">Campos de apoio para seu controle.</Typography>
               </Box>
               <Grid container spacing={2}>
                 <Grid item xs={12} sm={6}>
-                  <TextField fullWidth label="Formato do arquivo" placeholder="Ex: .ir, .wav, .zip" />
+                  <TextField fullWidth label="Formato do arquivo" placeholder="Ex: .ir, .wav, .zip" value={form.fileFormat} onChange={updateField('fileFormat')} />
                 </Grid>
                 <Grid item xs={12} sm={6}>
-                  <TextField fullWidth label="Tamanho aproximado" placeholder="Ex: 180 MB" />
+                  <TextField fullWidth label="Tamanho aproximado" placeholder="Ex: 180 MB" value={form.fileSize} onChange={updateField('fileSize')} />
                 </Grid>
                 <Grid item xs={12}>
                   <TextField
                     fullWidth
                     label="Link para upload"
                     placeholder="Cole o link do Google Drive, Dropbox ou S3"
+                    value={form.downloadLink}
+                    onChange={updateField('downloadLink')}
                   />
                 </Grid>
                 <Grid item xs={12}>
@@ -129,10 +251,15 @@ const MusicianProductForm = () => {
                     rows={3}
                     label="Politica de uso"
                     placeholder="Ex: Uso pessoal, proibido revenda, licenca vitalicia."
+                    value={form.usagePolicy}
+                    onChange={updateField('usagePolicy')}
                   />
                 </Grid>
               </Grid>
             </Box>
+
+            {error ? <Typography sx={{ color: '#f28f8f', mt: 2 }}>{error}</Typography> : null}
+            {success ? <Typography sx={{ color: '#9be5bc', mt: 2 }}>{success}</Typography> : null}
           </Grid>
 
           <Grid item xs={12} md={5} className="form-side">
@@ -143,11 +270,16 @@ const MusicianProductForm = () => {
                   <Typography className="form-section-subtitle">Ajudam o publico a encontrar seu produto.</Typography>
                 </Box>
                 <Typography sx={{ color: 'rgba(180, 188, 200, 0.85)', mb: 3 }}>
-                  Escolha ate 3 tags para ajudar o publico a encontrar seu produto.
+                  Escolha uma categoria principal para manter o marketplace organizado.
                 </Typography>
                 <Box className="tag-grid">
                   {tagOptions.map((tag) => (
-                    <Chip key={tag} label={tag} variant="outlined" />
+                    <Chip
+                      key={tag}
+                      label={tag}
+                      variant={form.category === tag ? 'filled' : 'outlined'}
+                      onClick={() => setForm((prev) => ({ ...prev, category: tag }))}
+                    />
                   ))}
                 </Box>
               </Box>
@@ -159,17 +291,17 @@ const MusicianProductForm = () => {
                 </Box>
                 <Box className="preview-card">
                   <Typography variant="subtitle1" sx={{ mb: 1 }}>
-                    Preset Aurora Clean
+                    {form.title || 'Novo produto'}
                   </Typography>
                   <Typography sx={{ color: 'rgba(180, 188, 200, 0.8)', mb: 2 }}>
-                    Clean encorpado, perfeito para bases atmosfericas e worship.
+                    {form.description || 'Descricao do produto para convencer o cliente sobre seu timbre.'}
                   </Typography>
                   <Typography sx={{ color: '#1f6ad6', fontWeight: 700, mb: 2 }}>
-                    R$ 79
+                    {previewPrice}
                   </Typography>
                   <Divider sx={{ borderColor: 'rgba(255, 255, 255, 0.08)', my: 2 }} />
                   <Typography sx={{ color: 'rgba(180, 188, 200, 0.7)' }}>
-                    Apos publicar, o produto aparece no marketplace e no seu perfil de musico.
+                    Status: {form.status === 'published' ? 'Publicado no marketplace' : 'Rascunho salvo no painel'}.
                   </Typography>
                 </Box>
               </Box>
@@ -178,8 +310,8 @@ const MusicianProductForm = () => {
                 <Button variant="outlined" component={RouterLink} to="/musico" sx={{ borderColor: 'rgba(242, 244, 248, 0.35)', color: '#f2f4f8' }}>
                   Voltar ao painel
                 </Button>
-                <Button variant="contained" sx={{ backgroundColor: '#c50912' }}>
-                  Publicar produto
+                <Button variant="contained" onClick={handleSubmit} disabled={busy} sx={{ backgroundColor: '#c50912' }}>
+                  {busy ? 'Publicando...' : 'Publicar produto'}
                 </Button>
               </Box>
             </Box>

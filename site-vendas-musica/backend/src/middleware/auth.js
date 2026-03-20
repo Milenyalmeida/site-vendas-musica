@@ -1,5 +1,7 @@
 import jwt from 'jsonwebtoken';
 
+const isMusician = (user) => user?.type === 'musico' || user?.role === 'owner';
+
 export const authRequired = (req, res, next) => {
   const header = req.headers.authorization || '';
   const token = header.replace('Bearer ', '').trim();
@@ -18,7 +20,7 @@ export const authRequired = (req, res, next) => {
 };
 
 export const ownerOnly = (req, res, next) => {
-  if (req.user?.role !== 'owner') {
+  if (!isMusician(req.user)) {
     return res.status(403).json({ error: 'Owner access required' });
   }
 

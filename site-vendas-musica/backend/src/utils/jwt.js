@@ -1,8 +1,25 @@
 import jwt from 'jsonwebtoken';
 
-export const issueToken = (user) =>
-  jwt.sign(
-    { id: user.id, email: user.email, role: user.role },
+const resolveType = (user) => {
+  if (user?.type === 'musico') {
+    return 'musico';
+  }
+
+  if (user?.role === 'owner') {
+    return 'musico';
+  }
+
+  return 'cliente';
+};
+
+const toLegacyRole = (type) => (type === 'musico' ? 'owner' : 'client');
+
+export const issueToken = (user) => {
+  const type = resolveType(user);
+
+  return jwt.sign(
+    { id: user.id, name: user.name, email: user.email, type, role: toLegacyRole(type) },
     process.env.JWT_SECRET,
     { expiresIn: '2h' }
   );
+};

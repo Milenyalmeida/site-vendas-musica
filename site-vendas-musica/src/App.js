@@ -15,7 +15,7 @@ import OrderSuccess from './pages/OrderSuccess';
 import NotFound from './pages/NotFound';
 import MusicianDashboard from './pages/MusicianDashboard';
 import MusicianProductForm from './pages/MusicianProductForm';
-import { isMusicianLoggedIn } from './utils/musicianAuth';
+import { isOwnerLoggedIn } from './utils/auth';
 
 const theme = createTheme({
   palette: {
@@ -73,7 +73,7 @@ const theme = createTheme({
 
 function App() {
   const MusicianRoute = ({ children }) => {
-    if (!isMusicianLoggedIn()) {
+    if (!isOwnerLoggedIn()) {
       return <Navigate to="/login" replace />;
     }
 

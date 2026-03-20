@@ -19,13 +19,13 @@ import { Link as RouterLink, useLocation } from 'react-router-dom';
 import MenuIcon from '@mui/icons-material/Menu';
 import CloseIcon from '@mui/icons-material/Close';
 import SearchIcon from '@mui/icons-material/Search';
-import GoogleIcon from '@mui/icons-material/Google';
+import LoginIcon from '@mui/icons-material/Login';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
-import { getMusicianProfile, logoutMusician } from '../utils/musicianAuth';
+import { clearAuthSession, getAuthUser, subscribeAuthChanges } from '../utils/auth';
 
 const Header = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [musicianProfile, setMusicianProfile] = useState(null);
+  const [authUser, setAuthUser] = useState(getAuthUser());
   const location = useLocation();
   
   const navItems = [
@@ -53,22 +53,19 @@ const Header = () => {
   }, []);
 
   useEffect(() => {
-    const syncProfile = () => {
-      setMusicianProfile(getMusicianProfile());
-    };
-
-    syncProfile();
-    window.addEventListener('storage', syncProfile);
-    return () => window.removeEventListener('storage', syncProfile);
+    setAuthUser(getAuthUser());
+    return subscribeAuthChanges(() => setAuthUser(getAuthUser()));
   }, []);
 
   useEffect(() => {
-    setMusicianProfile(getMusicianProfile());
+    setAuthUser(getAuthUser());
   }, [location]);
 
+  const isOwner = authUser?.type === 'musico' || authUser?.role === 'owner';
+
   const handleMusicianLogout = () => {
-    logoutMusician();
-    setMusicianProfile(null);
+    clearAuthSession();
+    setAuthUser(null);
   };
 
   const drawer = (
@@ -126,7 +123,7 @@ const Header = () => {
         ))}
       </List>
       <Box sx={{ px: 3, mt: 3 }}>
-        {musicianProfile?.isOwner ? (
+        {isOwner ? (
           <Button
             fullWidth
             variant="contained"
@@ -137,20 +134,20 @@ const Header = () => {
             Painel do musico
           </Button>
         ) : null}
-        {musicianProfile?.isOwner ? (
+        {authUser ? (
           <Button
             fullWidth
             variant="text"
             onClick={handleMusicianLogout}
             sx={{ color: 'rgba(242, 244, 248, 0.7)', mb: 2 }}
           >
-            Sair do painel
+            Sair
           </Button>
         ) : null}
         <Button
           fullWidth
           variant="outlined"
-          startIcon={<GoogleIcon />}
+          startIcon={<LoginIcon />}
           component={RouterLink}
           to="/login"
           sx={{
@@ -162,7 +159,7 @@ const Header = () => {
             }
           }}
         >
-          Login Google
+          {authUser ? 'Minha conta' : 'Fazer login'}
         </Button>
         <Button
           fullWidth
@@ -283,7 +280,7 @@ const Header = () => {
                   {item.label}
                 </Button>
               ))}
-              {musicianProfile?.isOwner ? (
+              {isOwner ? (
                 <Button
                   variant="contained"
                   component={RouterLink}
@@ -299,7 +296,7 @@ const Header = () => {
               ) : null}
               <Button 
                 variant="outlined"
-                startIcon={<GoogleIcon />}
+                startIcon={<LoginIcon />}
                 component={RouterLink}
                 to="/login"
                 sx={{
@@ -313,15 +310,15 @@ const Header = () => {
                   }
                 }}
               >
-                Login Google
+                {authUser ? 'Minha conta' : 'Fazer login'}
               </Button>
-              {musicianProfile?.isOwner ? (
+              {authUser ? (
                 <Button
                   variant="text"
                   onClick={handleMusicianLogout}
                   sx={{ color: 'rgba(242, 244, 248, 0.7)', fontSize: '0.78rem' }}
                 >
-                  Sair do painel
+                  Sair
                 </Button>
               ) : null}
               <IconButton

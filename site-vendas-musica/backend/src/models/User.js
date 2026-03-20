@@ -18,9 +18,10 @@ const User = sequelize.define(
       allowNull: false,
       unique: true
     },
-    googleId: {
+    type: {
       type: DataTypes.STRING,
-      allowNull: true
+      allowNull: false,
+      defaultValue: 'cliente'
     },
     role: {
       type: DataTypes.STRING,

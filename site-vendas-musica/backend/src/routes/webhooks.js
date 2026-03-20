@@ -4,17 +4,60 @@ import { Payment, Order } from '../models/index.js';
 
 const router = Router();
 
+const findOrderId = (paymentInfo) => {
+  const metadataOrderId = paymentInfo?.metadata?.orderId || paymentInfo?.metadata?.order_id;
+  if (metadataOrderId) return String(metadataOrderId);
+
+  if (paymentInfo?.external_reference) {
+    return String(paymentInfo.external_reference);
+  }
+
+  return null;
+};
+
+const savePayment = async ({ orderId, paymentId, status, amount, raw }) => {
+  const providerPaymentId = String(paymentId);
+  const existingPayment = await Payment.findOne({
+    where: {
+      provider: 'mercadopago',
+      providerPaymentId
+    }
+  });
+
+  if (existingPayment) {
+    await existingPayment.update({
+      orderId,
+      status,
+      amount,
+      raw
+    });
+    return existingPayment;
+  }
+
+  return Payment.create({
+    orderId,
+    provider: 'mercadopago',
+    providerPaymentId,
+    status,
+    amount,
+    raw
+  });
+};
+
 router.post('/mercadopago', async (req, res) => {
   const { data, type } = req.body || {};
-  const paymentId = data?.id;
+  const queryType = req.query?.type;
+  const queryPaymentId = req.query?.['data.id'];
+  const paymentId = data?.id || queryPaymentId;
+  const notificationType = type || queryType;
 
-  if (!paymentId || type !== 'payment') {
+  if (!paymentId || notificationType !== 'payment') {
     return res.status(200).json({ received: true });
   }
 
   try {
     const paymentInfo = await paymentClient.get({ id: paymentId });
-    const orderId = paymentInfo.metadata?.orderId;
+    const orderId = findOrderId(paymentInfo);
 
     if (!orderId) {
       return res.status(200).json({ received: true });
@@ -28,10 +71,9 @@ router.post('/mercadopago', async (req, res) => {
     const status = paymentInfo.status;
     const amount = Number(paymentInfo.transaction_amount || 0);
 
-    await Payment.upsert({
+    await savePayment({
       orderId: order.id,
-      provider: 'mercadopago',
-      providerPaymentId: String(paymentId),
+      paymentId,
       status,
       amount,
       raw: paymentInfo
@@ -49,6 +91,7 @@ router.post('/mercadopago', async (req, res) => {
 
     return res.status(200).json({ received: true });
   } catch (error) {
+    console.error('Mercado Pago webhook error:', error);
     return res.status(200).json({ received: true });
   }
 });

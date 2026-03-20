@@ -5,91 +5,152 @@ import { preferenceClient } from '../config/mercadopago.js';
 
 const router = Router();
 
+const FRONTEND_FALLBACK_URL = 'http://localhost:3000';
+
+const getFrontendBaseUrl = () => (process.env.FRONTEND_URL || FRONTEND_FALLBACK_URL).replace(/\/+$/, '');
+
+const toMoney = (value) => Number(Number(value).toFixed(2));
+
+const isLocalFrontendUrl = (urlValue) => {
+  try {
+    const parsed = new URL(urlValue);
+    return ['localhost', '127.0.0.1', '0.0.0.0'].includes(parsed.hostname);
+  } catch (_error) {
+    return true;
+  }
+};
+
+const createPreferenceWithFallback = async (payload) => {
+  try {
+    return await preferenceClient.create({ body: payload });
+  } catch (error) {
+    const message = String(error?.message || '').toLowerCase();
+    const code = String(error?.error || '').toLowerCase();
+
+    if (payload.auto_return && (message.includes('auto_return invalid') || code === 'invalid_auto_return')) {
+      const fallbackPayload = { ...payload };
+      delete fallbackPayload.auto_return;
+      return preferenceClient.create({ body: fallbackPayload });
+    }
+
+    throw error;
+  }
+};
+
 router.post('/checkout', authRequired, async (req, res) => {
-  const { items } = req.body;
+  try {
+    if (!process.env.MP_ACCESS_TOKEN || process.env.MP_ACCESS_TOKEN === 'change_me') {
+      return res.status(500).json({
+        error: 'Mercado Pago nao configurado. Defina MP_ACCESS_TOKEN no backend/.env e reinicie o backend.'
+      });
+    }
 
-  if (!Array.isArray(items) || items.length === 0) {
-    return res.status(400).json({ error: 'Items are required' });
-  }
+    const { items } = req.body;
 
-  const productIds = items.map((item) => item.productId).filter(Boolean);
-  const products = await Product.findAll({
-    where: { id: productIds, status: 'published' }
-  });
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'Items are required' });
+    }
 
-  if (products.length === 0) {
-    return res.status(400).json({ error: 'No valid products found' });
-  }
+    const productIds = [...new Set(items.map((item) => item.productId).filter(Boolean))];
+    if (productIds.length === 0) {
+      return res.status(400).json({ error: 'Invalid item payload' });
+    }
 
-  const productMap = new Map(products.map((product) => [product.id, product]));
+    const products = await Product.findAll({
+      where: { id: productIds, status: 'published' }
+    });
 
-  const orderItems = items
-    .map((item) => {
-      const product = productMap.get(item.productId);
-      if (!product) return null;
-      const quantity = Math.max(Number(item.quantity || 1), 1);
-      return {
-        product,
-        quantity,
-        price: Number(product.price)
-      };
-    })
-    .filter(Boolean);
+    if (products.length === 0) {
+      return res.status(400).json({ error: 'No valid products found' });
+    }
 
-  if (orderItems.length === 0) {
-    return res.status(400).json({ error: 'No valid products found' });
-  }
+    const productMap = new Map(products.map((product) => [product.id, product]));
 
-  const total = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-
-  const order = await Order.create({
-    userId: req.user.id,
-    total,
-    status: 'pending',
-    currency: 'BRL',
-    paymentProvider: 'mercadopago'
-  });
-
-  await Promise.all(
-    orderItems.map((item) =>
-      OrderItem.create({
-        orderId: order.id,
-        productId: item.product.id,
-        quantity: item.quantity,
-        price: item.price
+    const orderItems = items
+      .map((item) => {
+        const product = productMap.get(item.productId);
+        if (!product) return null;
+        const quantity = Math.max(Number(item.quantity || 1), 1);
+        return {
+          product,
+          quantity,
+          price: Number(product.price)
+        };
       })
-    )
-  );
+      .filter(Boolean);
 
-  const preference = await preferenceClient.create({
-    body: {
+    if (orderItems.length === 0) {
+      return res.status(400).json({ error: 'No valid products found' });
+    }
+
+    const total = toMoney(orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0));
+
+    const order = await Order.create({
+      userId: req.user.id,
+      total,
+      status: 'pending',
+      currency: 'BRL',
+      paymentProvider: 'mercadopago'
+    });
+
+    await Promise.all(
+      orderItems.map((item) =>
+        OrderItem.create({
+          orderId: order.id,
+          productId: item.product.id,
+          quantity: item.quantity,
+          price: toMoney(item.price)
+        })
+      )
+    );
+
+    const frontendBaseUrl = getFrontendBaseUrl();
+    const preferencePayload = {
       items: orderItems.map((item) => ({
         title: item.product.title,
         quantity: item.quantity,
         currency_id: 'BRL',
-        unit_price: Number(item.price)
+        unit_price: toMoney(item.price)
       })),
       back_urls: {
-        success: process.env.FRONTEND_URL || 'http://localhost:3000/pedido/sucesso',
-        pending: process.env.FRONTEND_URL || 'http://localhost:3000/pedido/pendente',
-        failure: process.env.FRONTEND_URL || 'http://localhost:3000/pedido/erro'
+        success: `${frontendBaseUrl}/pedido/sucesso`,
+        pending: `${frontendBaseUrl}/checkout?status=pending`,
+        failure: `${frontendBaseUrl}/checkout?status=failure`
       },
-      auto_return: 'approved',
+      external_reference: order.id,
       metadata: {
-        orderId: order.id,
-        userId: req.user.id
-      },
-      notification_url: process.env.MP_WEBHOOK_URL
+        orderId: String(order.id),
+        userId: String(req.user.id)
+      }
+    };
+
+    if (!isLocalFrontendUrl(frontendBaseUrl)) {
+      preferencePayload.auto_return = 'approved';
     }
-  });
 
-  order.providerOrderId = preference.id;
-  await order.save();
+    if (process.env.MP_WEBHOOK_URL && process.env.MP_WEBHOOK_URL !== 'change_me') {
+      preferencePayload.notification_url = process.env.MP_WEBHOOK_URL;
+    }
 
-  return res.status(201).json({
-    orderId: order.id,
-    checkoutUrl: preference.init_point
-  });
+    const preference = await createPreferenceWithFallback(preferencePayload);
+
+    order.providerOrderId = String(preference.id || '');
+    await order.save();
+
+    return res.status(201).json({
+      orderId: order.id,
+      checkoutUrl: preference.init_point || preference.sandbox_init_point
+    });
+  } catch (error) {
+    console.error('Checkout error:', error);
+
+    const providerMessage = String(error?.message || '').trim();
+    if (providerMessage) {
+      return res.status(500).json({ error: `Failed to create checkout: ${providerMessage}` });
+    }
+
+    return res.status(500).json({ error: 'Failed to create checkout' });
+  }
 });
 
 export default router;

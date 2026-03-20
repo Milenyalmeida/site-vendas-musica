@@ -1,9 +1,17 @@
 import User from './User.js';
+import UserCredential from './UserCredential.js';
 import Product from './Product.js';
 import ProductImage from './ProductImage.js';
 import Order from './Order.js';
 import OrderItem from './OrderItem.js';
 import Payment from './Payment.js';
+
+User.hasOne(UserCredential, {
+  foreignKey: 'userId',
+  as: 'credential',
+  onDelete: 'CASCADE'
+});
+UserCredential.belongsTo(User, { foreignKey: 'userId' });
 
 User.hasMany(Product, { foreignKey: 'ownerId' });
 Product.belongsTo(User, { foreignKey: 'ownerId', as: 'owner' });
@@ -23,4 +31,4 @@ OrderItem.belongsTo(Product, { foreignKey: 'productId' });
 Order.hasMany(Payment, { foreignKey: 'orderId', as: 'payments' });
 Payment.belongsTo(Order, { foreignKey: 'orderId' });
 
-export { User, Product, ProductImage, Order, OrderItem, Payment };
+export { User, UserCredential, Product, ProductImage, Order, OrderItem, Payment };
