@@ -1,0 +1,7 @@
+.page-plans .MuiGrid-item {
+  display: flex;
+}
+
+.page-plans .MuiCard-root {
+  width: 100%;
+}

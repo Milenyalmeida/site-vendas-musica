@@ -5,6 +5,11 @@ import { authRequired, ownerOnly } from '../middleware/auth.js';
 const router = Router();
 
 const allowedStatus = new Set(['draft', 'published']);
+const PLAN_LIMITS = {
+  start: 8,
+  platinium: 30,
+  premium: Number.POSITIVE_INFINITY
+};
 
 const normalizePrice = (value) => {
   const parsed = Number(value);
@@ -15,6 +20,57 @@ const normalizePrice = (value) => {
 const normalizeStatus = (value, fallback = 'draft') => {
   if (typeof value !== 'string') return fallback;
   return allowedStatus.has(value) ? value : fallback;
+};
+
+const getPlanLimit = (user) => {
+  const planKey = String(user?.subscriptionPlan || '').toLowerCase();
+  return PLAN_LIMITS[planKey];
+};
+
+const ensureCanPublish = async (userId, currentProductId = null) => {
+  const user = await User.findByPk(userId);
+
+  if (!user) {
+    return { ok: false, status: 404, error: 'User not found' };
+  }
+
+  if (String(user.subscriptionStatus || '').toLowerCase() !== 'active') {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Assinatura ativa obrigatoria para publicar. Escolha um plano para anunciar.'
+    };
+  }
+
+  const planLimit = getPlanLimit(user);
+  if (typeof planLimit !== 'number') {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Plano invalido para publicacao. Atualize sua assinatura.'
+    };
+  }
+
+  if (!Number.isFinite(planLimit)) {
+    return { ok: true };
+  }
+
+  const publishedCount = await Product.count({
+    where: { ownerId: userId, status: 'published' }
+  });
+
+  const currentProduct = currentProductId ? await Product.findByPk(currentProductId) : null;
+  const alreadyPublished = currentProduct?.status === 'published';
+
+  if (!alreadyPublished && publishedCount >= planLimit) {
+    return {
+      ok: false,
+      status: 403,
+      error: `Seu plano permite ate ${planLimit} produtos publicados. Faça upgrade para publicar mais.`
+    };
+  }
+
+  return { ok: true };
 };
 
 router.get('/', async (_req, res) => {
@@ -90,12 +146,21 @@ router.post('/', authRequired, ownerOnly, async (req, res) => {
       return res.status(400).json({ error: 'Invalid price' });
     }
 
+    const normalizedStatus = normalizeStatus(status, 'draft');
+
+    if (normalizedStatus === 'published') {
+      const permission = await ensureCanPublish(req.user.id);
+      if (!permission.ok) {
+        return res.status(permission.status).json({ error: permission.error });
+      }
+    }
+
     const product = await Product.create({
       title: String(title).trim(),
       description: String(description).trim(),
       category: String(category).trim(),
       price: normalizedPrice,
-      status: normalizeStatus(status, 'draft'),
+      status: normalizedStatus,
       ownerId: req.user.id
     });
 
@@ -144,6 +209,14 @@ router.put('/:id', authRequired, ownerOnly, async (req, res) => {
       if (!allowedStatus.has(req.body.status)) {
         return res.status(400).json({ error: 'Invalid status. Use draft or published' });
       }
+
+      if (req.body.status === 'published') {
+        const permission = await ensureCanPublish(req.user.id, product.id);
+        if (!permission.ok) {
+          return res.status(permission.status).json({ error: permission.error });
+        }
+      }
+
       updates.status = req.body.status;
     }
 

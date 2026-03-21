@@ -70,7 +70,11 @@ const serializeUser = (user) => {
     name: user.name,
     email: user.email,
     type,
-    role: toLegacyRole(type)
+    role: toLegacyRole(type),
+    subscriptionPlan: user.subscriptionPlan || 'none',
+    subscriptionCycle: user.subscriptionCycle || 'monthly',
+    subscriptionStatus: user.subscriptionStatus || 'inactive',
+    subscriptionStartedAt: user.subscriptionStartedAt || null
   };
 };
 
@@ -210,6 +214,12 @@ router.get('/me', authRequired, async (req, res) => {
     console.error('Me error:', error);
     return res.status(500).json({ error: 'Failed to load current user' });
   }
+});
+
+router.post('/subscription', authRequired, async (req, res) => {
+  return res.status(410).json({
+    error: 'Direct subscription activation is disabled. Use /subscriptions/checkout to process payment first.'
+  });
 });
 
 export default router;

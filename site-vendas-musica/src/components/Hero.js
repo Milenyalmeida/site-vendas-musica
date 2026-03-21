@@ -101,39 +101,6 @@ const Hero = () => {
               </Button>
             </Box>
 
-            <Box sx={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-              {[
-                { label: 'Presets ativos', value: '240+' },
-                { label: 'Criadores', value: '68' },
-                { label: 'Downloads seguros', value: '100%' }
-              ].map((item) => (
-                <Box key={item.label} className="hero-stat">
-                  <Typography variant="h5" sx={{ fontWeight: 700, color: '#1f6ad6' }}>
-                    {item.value}
-                  </Typography>
-                  <Typography variant="body2" sx={{ color: 'rgba(180, 188, 200, 0.85)' }}>
-                    {item.label}
-                  </Typography>
-                </Box>
-              ))}
-            </Box>
-          </Grid>
-
-          <Grid item xs={12} md={6} className="reveal">
-            <Box className="hero-showcase">
-              <Box className="hero-disc" />
-              <Box className="hero-panel">
-                <Typography variant="overline" sx={{ color: 'rgba(180, 188, 200, 0.8)' }}>
-                  Preset do momento
-                </Typography>
-                <Typography variant="h4" sx={{ fontWeight: 700, mt: 1, color: '#f2f4f8' }}>
-                  Aurora Clean Pack
-                </Typography>
-                <Typography variant="body2" sx={{ color: 'rgba(180, 188, 200, 0.85)', mt: 1 }}>
-                  Bases limpas, ambiencia organica e resposta rapida para palco e estudio.
-                </Typography>
-              </Box>
-            </Box>
           </Grid>
         </Grid>
       </Container>

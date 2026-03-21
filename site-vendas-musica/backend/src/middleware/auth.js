@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import { User } from '../models/index.js';
 
 const isMusician = (user) => user?.type === 'musico' || user?.role === 'owner';
 
@@ -19,7 +20,19 @@ export const authRequired = (req, res, next) => {
   }
 };
 
-export const ownerOnly = (req, res, next) => {
+export const ownerOnly = async (req, res, next) => {
+  if (!req.user?.id) {
+    return res.status(401).json({ error: 'Missing user context' });
+  }
+
+  const dbUser = await User.findByPk(req.user.id);
+  if (!dbUser) {
+    return res.status(401).json({ error: 'User not found' });
+  }
+
+  req.user.type = dbUser.type;
+  req.user.role = dbUser.role;
+
   if (!isMusician(req.user)) {
     return res.status(403).json({ error: 'Owner access required' });
   }

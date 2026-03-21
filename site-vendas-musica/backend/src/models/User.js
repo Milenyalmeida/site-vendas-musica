@@ -27,6 +27,25 @@ const User = sequelize.define(
       type: DataTypes.STRING,
       allowNull: false,
       defaultValue: 'client'
+    },
+    subscriptionPlan: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: 'none'
+    },
+    subscriptionCycle: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: 'monthly'
+    },
+    subscriptionStatus: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: 'inactive'
+    },
+    subscriptionStartedAt: {
+      type: DataTypes.DATE,
+      allowNull: true
     }
   },
   {

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authRequired } from '../middleware/auth.js';
+import { authRequired, ownerOnly } from '../middleware/auth.js';
 import { Product, Order, OrderItem } from '../models/index.js';
 import { preferenceClient } from '../config/mercadopago.js';
 
@@ -36,6 +36,86 @@ const createPreferenceWithFallback = async (payload) => {
     throw error;
   }
 };
+
+router.get('/admin/summary', authRequired, ownerOnly, async (req, res) => {
+  try {
+    const [orderItems, totalProducts, publishedProducts, draftProducts] = await Promise.all([
+      OrderItem.findAll({
+        include: [
+          {
+            model: Product,
+            required: true,
+            attributes: ['id', 'ownerId'],
+            where: { ownerId: req.user.id }
+          },
+          {
+            model: Order,
+            required: true,
+            attributes: ['id', 'status', 'createdAt']
+          }
+        ]
+      }),
+      Product.count({ where: { ownerId: req.user.id } }),
+      Product.count({ where: { ownerId: req.user.id, status: 'published' } }),
+      Product.count({ where: { ownerId: req.user.id, status: 'draft' } })
+    ]);
+
+    const lastWeekDate = new Date();
+    lastWeekDate.setDate(lastWeekDate.getDate() - 7);
+
+    let grossRevenue = 0;
+    let pendingRevenue = 0;
+    let soldUnits = 0;
+    let last7DaysRevenue = 0;
+
+    const paidOrderIds = new Set();
+    const pendingOrderIds = new Set();
+    const last7DaysOrderIds = new Set();
+
+    for (const item of orderItems) {
+      const order = item.Order;
+      const quantity = Number(item.quantity || 0);
+      const unitPrice = Number(item.price || 0);
+      const lineTotal = toMoney(unitPrice * quantity);
+
+      if (order.status === 'paid') {
+        grossRevenue = toMoney(grossRevenue + lineTotal);
+        soldUnits += quantity;
+        paidOrderIds.add(order.id);
+
+        if (new Date(order.createdAt) >= lastWeekDate) {
+          last7DaysRevenue = toMoney(last7DaysRevenue + lineTotal);
+          last7DaysOrderIds.add(order.id);
+        }
+      }
+
+      if (order.status === 'pending') {
+        pendingRevenue = toMoney(pendingRevenue + lineTotal);
+        pendingOrderIds.add(order.id);
+      }
+    }
+
+    const paidOrders = paidOrderIds.size;
+    const averageTicket = paidOrders > 0 ? toMoney(grossRevenue / paidOrders) : 0;
+
+    return res.json({
+      paidOrders,
+      soldUnits,
+      grossRevenue,
+      averageTicket,
+      pendingOrders: pendingOrderIds.size,
+      pendingRevenue,
+      last7DaysSales: last7DaysOrderIds.size,
+      last7DaysRevenue,
+      totalProducts,
+      publishedProducts,
+      draftProducts
+    });
+  } catch (error) {
+    console.error('Dashboard summary error:', error);
+    return res.status(500).json({ error: 'Failed to load dashboard summary' });
+  }
+});
 
 router.post('/checkout', authRequired, async (req, res) => {
   try {

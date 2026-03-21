@@ -5,19 +5,6 @@ import './MusicianDashboard.css';
 import { formatCurrency, apiRequest } from '../utils/api';
 import { getAuthUser } from '../utils/auth';
 
-const insights = [
-  { label: 'Vendas na ultima semana', value: '23' },
-  { label: 'Receita estimada', value: 'R$ 2.450' },
-  { label: 'Downloads ativos', value: '87' },
-  { label: 'Avaliacoes recebidas', value: '4.8 / 5' }
-];
-
-const highlights = [
-  { title: 'Proximo destaque', desc: 'Seu pack Drive Fusion esta perto de virar trend no marketplace.' },
-  { title: 'Checklist de qualidade', desc: 'Adicione fotos em alta resolucao para aumentar conversao.' },
-  { title: 'Repasse pronto', desc: 'Saldo disponivel para saque em 3 dias.' }
-];
-
 const statusLabels = {
   published: 'Publicado',
   draft: 'Rascunho'
@@ -28,27 +15,116 @@ const statusColors = {
   Rascunho: 'rgba(180, 188, 200, 0.2)'
 };
 
+const getFriendlyErrorMessage = (error, fallbackMessage) => {
+  const rawMessage = String(error?.message || '').trim();
+
+  if (!rawMessage) {
+    return fallbackMessage;
+  }
+
+  if (rawMessage.includes('<!DOCTYPE html>') || rawMessage.includes('Cannot GET')) {
+    return fallbackMessage;
+  }
+
+  return rawMessage;
+};
+
+const getPlanPresentation = (profile) => {
+  const planMap = {
+    start: 'Start',
+    platinium: 'Platinium',
+    premium: 'Premium'
+  };
+
+  const cycleMap = {
+    monthly: 'Mensal',
+    annual: 'Anual'
+  };
+
+  const planKey = String(profile?.subscriptionPlan || 'none').toLowerCase();
+  const cycleKey = String(profile?.subscriptionCycle || 'monthly').toLowerCase();
+  const statusKey = String(profile?.subscriptionStatus || 'inactive').toLowerCase();
+
+  if (statusKey !== 'active' || !planMap[planKey]) {
+    return {
+      label: 'Sem plano ativo',
+      color: 'rgba(180, 188, 200, 0.2)'
+    };
+  }
+
+  return {
+    label: `Plano ${planMap[planKey]} - ${cycleMap[cycleKey] || 'Mensal'}`,
+    color: 'rgba(31, 106, 214, 0.24)'
+  };
+};
+
 const MusicianDashboard = () => {
   const profile = getAuthUser();
+  const planPresentation = getPlanPresentation(profile);
   const [products, setProducts] = useState([]);
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [summaryError, setSummaryError] = useState('');
+  const [deletingProductId, setDeletingProductId] = useState('');
+  const [summary, setSummary] = useState({
+    paidOrders: 0,
+    soldUnits: 0,
+    grossRevenue: 0,
+    averageTicket: 0,
+    pendingOrders: 0,
+    pendingRevenue: 0,
+    last7DaysSales: 0,
+    last7DaysRevenue: 0,
+    totalProducts: 0,
+    publishedProducts: 0,
+    draftProducts: 0
+  });
 
   useEffect(() => {
     let canceled = false;
 
-    const loadProducts = async () => {
+    const loadDashboard = async () => {
       setLoadingProducts(true);
       setLoadError('');
+      setSummaryError('');
 
       try {
-        const data = await apiRequest('/products/admin/all');
+        const [productsResult, summaryResult] = await Promise.allSettled([
+          apiRequest('/products/admin/all'),
+          apiRequest('/orders/admin/summary')
+        ]);
+
         if (!canceled) {
-          setProducts(Array.isArray(data) ? data : []);
+          if (productsResult.status === 'fulfilled') {
+            setProducts(Array.isArray(productsResult.value) ? productsResult.value : []);
+          } else {
+            setLoadError(getFriendlyErrorMessage(productsResult.reason, 'Nao foi possivel carregar seus produtos.'));
+          }
+
+          if (summaryResult.status === 'fulfilled') {
+            const summaryData = summaryResult.value;
+            setSummary({
+              paidOrders: Number(summaryData?.paidOrders || 0),
+              soldUnits: Number(summaryData?.soldUnits || 0),
+              grossRevenue: Number(summaryData?.grossRevenue || 0),
+              averageTicket: Number(summaryData?.averageTicket || 0),
+              pendingOrders: Number(summaryData?.pendingOrders || 0),
+              pendingRevenue: Number(summaryData?.pendingRevenue || 0),
+              last7DaysSales: Number(summaryData?.last7DaysSales || 0),
+              last7DaysRevenue: Number(summaryData?.last7DaysRevenue || 0),
+              totalProducts: Number(summaryData?.totalProducts || 0),
+              publishedProducts: Number(summaryData?.publishedProducts || 0),
+              draftProducts: Number(summaryData?.draftProducts || 0)
+            });
+          } else {
+            setSummaryError(
+              getFriendlyErrorMessage(summaryResult.reason, 'Indicadores de vendas indisponiveis no momento.')
+            );
+          }
         }
       } catch (error) {
         if (!canceled) {
-          setLoadError(error.message || 'Nao foi possivel carregar seus produtos.');
+          setLoadError(getFriendlyErrorMessage(error, 'Nao foi possivel carregar os dados do painel.'));
         }
       } finally {
         if (!canceled) {
@@ -57,12 +133,45 @@ const MusicianDashboard = () => {
       }
     };
 
-    loadProducts();
+    loadDashboard();
 
     return () => {
       canceled = true;
     };
   }, []);
+
+  const insights = [
+    { label: 'Vendas na ultima semana', value: String(summary.last7DaysSales) },
+    { label: 'Receita na ultima semana', value: formatCurrency(summary.last7DaysRevenue) },
+    { label: 'Itens vendidos', value: String(summary.soldUnits) },
+    { label: 'Ticket medio', value: formatCurrency(summary.averageTicket) }
+  ];
+
+  const operationalHighlights = [
+    { title: 'Pedidos pagos', desc: `${summary.paidOrders} pedidos aprovados.` },
+    { title: 'Pedidos pendentes', desc: `${summary.pendingOrders} pedidos aguardando confirmacao.` },
+    { title: 'Produtos ativos', desc: `${summary.publishedProducts} publicados de ${summary.totalProducts} cadastrados.` }
+  ];
+
+  const handleDeleteProduct = async (product) => {
+    const productName = product?.title || 'este produto';
+    const confirmed = window.confirm(`Deseja apagar ${productName}? Essa acao nao pode ser desfeita.`);
+
+    if (!confirmed) {
+      return;
+    }
+
+    setDeletingProductId(product.id);
+
+    try {
+      await apiRequest(`/products/${product.id}`, { method: 'DELETE' });
+      setProducts((prev) => prev.filter((item) => item.id !== product.id));
+    } catch (error) {
+      setLoadError(getFriendlyErrorMessage(error, 'Nao foi possivel apagar o produto.'));
+    } finally {
+      setDeletingProductId('');
+    }
+  };
 
   return (
     <Box className="page-musician" sx={{ pt: { xs: 12, md: 16 }, pb: { xs: 8, md: 10 } }}>
@@ -70,8 +179,24 @@ const MusicianDashboard = () => {
         <Grid container spacing={3} sx={{ mb: 6 }}>
           <Grid item xs={12} md={8}>
             <Box className="musician-hero soft-card" sx={{ p: { xs: 3, md: 5 }, height: '100%' }}>
-              <Box className="musician-badge">
-                <Typography variant="caption">Perfil verificado</Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2, mb: 1.8, flexWrap: 'wrap' }}>
+                <Box className="musician-badge" sx={{ mb: 0 }}>
+                  <Typography variant="caption">Perfil verificado</Typography>
+                </Box>
+                <Chip
+                  label={planPresentation.label}
+                  size="small"
+                  sx={{
+                    backgroundColor: planPresentation.color,
+                    color: '#f2f4f8',
+                    border: '1px solid rgba(255, 255, 255, 0.14)',
+                    height: 34,
+                    '& .MuiChip-label': {
+                      px: 1.4,
+                      fontWeight: 600
+                    }
+                  }}
+                />
               </Box>
               <Typography variant="h2" sx={{ mb: 1, fontSize: { xs: '2.2rem', md: '3rem' } }}>
                 Painel do musico
@@ -104,18 +229,18 @@ const MusicianDashboard = () => {
           </Grid>
           <Grid item xs={12} md={4}>
             <Box className="soft-card payout-card" sx={{ p: { xs: 3, md: 4 }, height: '100%' }}>
-              <Typography variant="h6" sx={{ mb: 1 }}>Saldo disponivel</Typography>
+              <Typography variant="h6" sx={{ mb: 1 }}>Receita confirmada</Typography>
               <Typography variant="h3" sx={{ mb: 2, fontSize: { xs: '2rem', md: '2.4rem' } }}>
-                R$ 3.840
+                {formatCurrency(summary.grossRevenue)}
               </Typography>
               <Typography sx={{ color: 'rgba(180, 188, 200, 0.8)', mb: 3 }}>
-                Proximo repasse em 3 dias. Atualize dados bancarios para liberar saque.
+                Total vendido em pedidos pagos. Pendencias atuais: {formatCurrency(summary.pendingRevenue)}.
               </Typography>
               <Button variant="contained" sx={{ backgroundColor: '#1f6ad6', mb: 2 }}>
-                Solicitar repasse
+                Ver pedidos
               </Button>
               <Button variant="text" sx={{ color: 'rgba(242, 244, 248, 0.8)' }}>
-                Ver historico financeiro
+                Produtos em rascunho: {summary.draftProducts}
               </Button>
             </Box>
           </Grid>
@@ -132,8 +257,14 @@ const MusicianDashboard = () => {
           ))}
         </Grid>
 
+        {summaryError ? (
+          <Box className="soft-card" sx={{ p: 3, mb: 6, border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+            <Typography sx={{ color: '#f6c26f' }}>{summaryError}</Typography>
+          </Box>
+        ) : null}
+
         <Grid container spacing={3} sx={{ mb: 6 }}>
-          {highlights.map((highlight) => (
+          {operationalHighlights.map((highlight) => (
             <Grid item xs={12} md={4} key={highlight.title}>
               <Box className="soft-card highlight-card" sx={{ p: 3, height: '100%' }}>
                 <Typography variant="subtitle1" sx={{ mb: 1 }}>{highlight.title}</Typography>
@@ -224,6 +355,24 @@ const MusicianDashboard = () => {
                     </Box>
                   </CardContent>
                   <Box className="musician-actions">
+                    <Button
+                      variant="contained"
+                      component={RouterLink}
+                      to={`/musico/novo?editar=${product.id}`}
+                      sx={{ backgroundColor: '#1f6ad6' }}
+                    >
+                      Editar
+                    </Button>
+
+                    <Button
+                      variant="outlined"
+                      onClick={() => handleDeleteProduct(product)}
+                      disabled={deletingProductId === product.id}
+                      sx={{ borderColor: 'rgba(197, 9, 18, 0.65)', color: '#f2f4f8' }}
+                    >
+                      {deletingProductId === product.id ? 'Apagando...' : 'Apagar'}
+                    </Button>
+
                     {product.status === 'published' ? (
                       <Button variant="outlined" component={RouterLink} to={`/produto/${product.id}`} sx={{ borderColor: 'rgba(242, 244, 248, 0.35)', color: '#f2f4f8' }}>
                         Ver pagina

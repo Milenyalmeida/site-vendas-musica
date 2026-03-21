@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { paymentClient } from '../config/mercadopago.js';
-import { Payment, Order } from '../models/index.js';
+import { Payment, Order, Subscription, User } from '../models/index.js';
 
 const router = Router();
 
@@ -11,6 +11,15 @@ const findOrderId = (paymentInfo) => {
   if (paymentInfo?.external_reference) {
     return String(paymentInfo.external_reference);
   }
+
+  return null;
+};
+
+const findSubscriptionId = (paymentInfo) => {
+  const metadataSubscriptionId =
+    paymentInfo?.metadata?.subscriptionId || paymentInfo?.metadata?.subscription_id;
+
+  if (metadataSubscriptionId) return String(metadataSubscriptionId);
 
   return null;
 };
@@ -44,6 +53,20 @@ const savePayment = async ({ orderId, paymentId, status, amount, raw }) => {
   });
 };
 
+const activateUserPlan = async (subscription) => {
+  const user = await User.findByPk(subscription.userId);
+  if (!user) return;
+
+  user.type = 'musico';
+  user.role = 'owner';
+  user.subscriptionPlan = subscription.planId;
+  user.subscriptionCycle = subscription.billingCycle;
+  user.subscriptionStatus = 'active';
+  user.subscriptionStartedAt = new Date();
+
+  await user.save();
+};
+
 router.post('/mercadopago', async (req, res) => {
   const { data, type } = req.body || {};
   const queryType = req.query?.type;
@@ -58,36 +81,54 @@ router.post('/mercadopago', async (req, res) => {
   try {
     const paymentInfo = await paymentClient.get({ id: paymentId });
     const orderId = findOrderId(paymentInfo);
-
-    if (!orderId) {
-      return res.status(200).json({ received: true });
-    }
-
-    const order = await Order.findByPk(orderId);
-    if (!order) {
-      return res.status(200).json({ received: true });
-    }
-
+    const subscriptionId = findSubscriptionId(paymentInfo);
     const status = paymentInfo.status;
     const amount = Number(paymentInfo.transaction_amount || 0);
 
-    await savePayment({
-      orderId: order.id,
-      paymentId,
-      status,
-      amount,
-      raw: paymentInfo
-    });
-
-    if (status === 'approved') {
-      order.status = 'paid';
-    } else if (status === 'rejected' || status === 'cancelled') {
-      order.status = 'canceled';
-    } else {
-      order.status = 'pending';
+    if (!orderId && !subscriptionId) {
+      return res.status(200).json({ received: true });
     }
 
-    await order.save();
+    if (orderId) {
+      const order = await Order.findByPk(orderId);
+      if (order) {
+        await savePayment({
+          orderId: order.id,
+          paymentId,
+          status,
+          amount,
+          raw: paymentInfo
+        });
+
+        if (status === 'approved') {
+          order.status = 'paid';
+        } else if (status === 'rejected' || status === 'cancelled') {
+          order.status = 'canceled';
+        } else {
+          order.status = 'pending';
+        }
+
+        await order.save();
+      }
+    }
+
+    if (subscriptionId) {
+      const subscription = await Subscription.findByPk(subscriptionId);
+      if (subscription) {
+        subscription.providerSubscriptionId = String(paymentInfo?.order?.id || paymentInfo?.id || '');
+
+        if (status === 'approved') {
+          subscription.status = 'active';
+          await activateUserPlan(subscription);
+        } else if (status === 'rejected' || status === 'cancelled') {
+          subscription.status = 'canceled';
+        } else {
+          subscription.status = 'pending';
+        }
+
+        await subscription.save();
+      }
+    }
 
     return res.status(200).json({ received: true });
   } catch (error) {

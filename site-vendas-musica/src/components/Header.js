@@ -31,10 +31,7 @@ const Header = () => {
   const navItems = [
     { label: 'Inicio', to: '/' },
     { label: 'Marketplace', to: '/marketplace' },
-    { label: 'Cursos', to: '/cursos' },
-    { label: 'Sob Medida', to: '/#sob-medida' },
-    { label: 'Quem sou eu', to: '/#quem-sou-eu' },
-    { label: 'Contato', to: '/#contato' }
+    { label: 'Cursos', to: '/cursos' }
   ];
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -134,6 +131,15 @@ const Header = () => {
             Painel do musico
           </Button>
         ) : null}
+        <Button
+          fullWidth
+          variant="contained"
+          component={RouterLink}
+          to="/planos"
+          sx={{ backgroundColor: '#1f6ad6', mb: 2 }}
+        >
+          Planos para anunciar
+        </Button>
         {authUser ? (
           <Button
             fullWidth
@@ -191,17 +197,31 @@ const Header = () => {
       >
         <Container maxWidth="xl" disableGutters sx={{ px: { xs: 2, md: 2 } }}>
           <Toolbar sx={{ px: 0, justifyContent: 'space-between', gap: 2 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-              <Typography variant="h6" sx={{ 
-                color: '#f2f4f8',
-                fontWeight: 700,
-                lineHeight: 1,
-                letterSpacing: '0.02em'
-              }}>
-                Escobar Store
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'rgba(242, 244, 248, 0.65)', letterSpacing: '0.12em', mt: 0.5 }}>
-                FEITO POR MUSICOS
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
+              <Box
+                component="img"
+                src="/LogoArt.jpeg"
+                alt="ArtemusX"
+                sx={{
+                  width: { xs: 40, md: 46 },
+                  height: { xs: 40, md: 46 },
+                  borderRadius: '50%',
+                  objectFit: 'cover',
+                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                  boxShadow: '0 10px 24px rgba(31, 106, 214, 0.25)'
+                }}
+              />
+              <Typography
+                variant="h6"
+                sx={{
+                  color: '#f2f4f8',
+                  fontWeight: 700,
+                  lineHeight: 1,
+                  letterSpacing: '0.02em',
+                  fontSize: { xs: '1.1rem', md: '1.35rem' }
+                }}
+              >
+                ArtemusX
               </Typography>
             </Box>
 
@@ -294,6 +314,18 @@ const Header = () => {
                   Painel do musico
                 </Button>
               ) : null}
+              <Button
+                variant="contained"
+                component={RouterLink}
+                to="/planos"
+                sx={{
+                  backgroundColor: '#1f6ad6',
+                  px: 2,
+                  fontSize: '0.78rem'
+                }}
+              >
+                Planos para anunciar
+              </Button>
               <Button 
                 variant="outlined"
                 startIcon={<LoginIcon />}

@@ -18,7 +18,16 @@ export const issueToken = (user) => {
   const type = resolveType(user);
 
   return jwt.sign(
-    { id: user.id, name: user.name, email: user.email, type, role: toLegacyRole(type) },
+    {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      type,
+      role: toLegacyRole(type),
+      subscriptionPlan: user.subscriptionPlan || 'none',
+      subscriptionCycle: user.subscriptionCycle || 'monthly',
+      subscriptionStatus: user.subscriptionStatus || 'inactive'
+    },
     process.env.JWT_SECRET,
     { expiresIn: '2h' }
   );

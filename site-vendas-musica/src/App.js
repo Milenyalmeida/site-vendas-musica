@@ -2,7 +2,6 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Header from './components/Header';
-import Footer from './components/Footer';
 import Home from './pages/Home';
 import Marketplace from './pages/Marketplace';
 import Product from './pages/Product';
@@ -13,6 +12,7 @@ import Courses from './pages/Courses';
 import CourseDetail from './pages/CourseDetail';
 import OrderSuccess from './pages/OrderSuccess';
 import NotFound from './pages/NotFound';
+import Plans from './pages/Plans';
 import MusicianDashboard from './pages/MusicianDashboard';
 import MusicianProductForm from './pages/MusicianProductForm';
 import { isOwnerLoggedIn } from './utils/auth';
@@ -92,6 +92,7 @@ function App() {
           <Route path="/carrinho" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/planos" element={<Plans />} />
           <Route
             path="/musico"
             element={
@@ -113,7 +114,6 @@ function App() {
           <Route path="/pedido/sucesso" element={<OrderSuccess />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
-        <Footer />
       </BrowserRouter>
     </ThemeProvider>
   );

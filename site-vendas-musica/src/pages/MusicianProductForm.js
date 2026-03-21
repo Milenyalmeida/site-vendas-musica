@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Box,
   Container,
@@ -10,7 +10,7 @@ import {
   Chip,
   Divider
 } from '@mui/material';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom';
 import './MusicianProductForm.css';
 import { apiRequest, formatCurrency } from '../utils/api';
 
@@ -42,10 +42,69 @@ const parseGalleryUrls = (rawValue) =>
 
 const MusicianProductForm = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const editingProductId = searchParams.get('editar') || '';
+  const isEditMode = Boolean(editingProductId);
+
   const [form, setForm] = useState(initialForm);
   const [busy, setBusy] = useState(false);
+  const [loadingProduct, setLoadingProduct] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  useEffect(() => {
+    let canceled = false;
+
+    const loadProduct = async () => {
+      if (!isEditMode) return;
+
+      setLoadingProduct(true);
+      setError('');
+
+      try {
+        const data = await apiRequest('/products/admin/all');
+        if (canceled) return;
+
+        const product = Array.isArray(data) ? data.find((item) => item.id === editingProductId) : null;
+
+        if (!product) {
+          setError('Produto nao encontrado para edicao.');
+          return;
+        }
+
+        const coverImage = product.images?.find((image) => image.type === 'cover')?.url || '';
+        const galleryImages = (product.images || [])
+          .filter((image) => image.type !== 'cover')
+          .map((image) => image.url)
+          .join('\n');
+
+        setForm((prev) => ({
+          ...prev,
+          title: product.title || '',
+          category: product.category || 'Preset',
+          price: product.price ? String(product.price) : '',
+          description: product.description || '',
+          status: product.status || 'draft',
+          coverUrl: coverImage,
+          galleryUrls: galleryImages
+        }));
+      } catch (requestError) {
+        if (!canceled) {
+          setError(requestError.message || 'Nao foi possivel carregar o produto.');
+        }
+      } finally {
+        if (!canceled) {
+          setLoadingProduct(false);
+        }
+      }
+    };
+
+    loadProduct();
+
+    return () => {
+      canceled = true;
+    };
+  }, [editingProductId, isEditMode]);
 
   const previewPrice = useMemo(() => {
     const parsed = Number(form.price);
@@ -80,44 +139,53 @@ const MusicianProductForm = () => {
     setBusy(true);
 
     try {
-      const product = await apiRequest('/products', {
-        method: 'POST',
-        body: payload
-      });
+      if (isEditMode) {
+        await apiRequest(`/products/${editingProductId}`, {
+          method: 'PUT',
+          body: payload
+        });
 
-      const imageRequests = [];
+        setSuccess('Produto atualizado com sucesso.');
+      } else {
+        const product = await apiRequest('/products', {
+          method: 'POST',
+          body: payload
+        });
 
-      if (form.coverUrl.trim()) {
-        imageRequests.push(
-          apiRequest(`/products/${product.id}/images`, {
-            method: 'POST',
-            body: {
-              url: form.coverUrl.trim(),
-              type: 'cover'
-            }
-          })
-        );
+        const imageRequests = [];
+
+        if (form.coverUrl.trim()) {
+          imageRequests.push(
+            apiRequest(`/products/${product.id}/images`, {
+              method: 'POST',
+              body: {
+                url: form.coverUrl.trim(),
+                type: 'cover'
+              }
+            })
+          );
+        }
+
+        const galleryUrls = parseGalleryUrls(form.galleryUrls);
+        galleryUrls.forEach((url) => {
+          imageRequests.push(
+            apiRequest(`/products/${product.id}/images`, {
+              method: 'POST',
+              body: {
+                url,
+                type: 'gallery'
+              }
+            })
+          );
+        });
+
+        if (imageRequests.length) {
+          await Promise.all(imageRequests);
+        }
+
+        setSuccess('Produto cadastrado com sucesso no banco de dados.');
+        setForm(initialForm);
       }
-
-      const galleryUrls = parseGalleryUrls(form.galleryUrls);
-      galleryUrls.forEach((url) => {
-        imageRequests.push(
-          apiRequest(`/products/${product.id}/images`, {
-            method: 'POST',
-            body: {
-              url,
-              type: 'gallery'
-            }
-          })
-        );
-      });
-
-      if (imageRequests.length) {
-        await Promise.all(imageRequests);
-      }
-
-      setSuccess('Produto cadastrado com sucesso no banco de dados.');
-      setForm(initialForm);
 
       setTimeout(() => {
         navigate('/musico');
@@ -137,12 +205,18 @@ const MusicianProductForm = () => {
             Studio do musico
           </Typography>
           <Typography variant="h2" sx={{ mb: 1, fontSize: { xs: '2.1rem', md: '2.8rem' } }}>
-            Novo produto
+            {isEditMode ? 'Editar produto' : 'Novo produto'}
           </Typography>
           <Typography sx={{ color: 'rgba(180, 188, 200, 0.85)', maxWidth: 640 }}>
             Preencha os detalhes do seu preset, pack ou curso. So quem estiver logado como owner pode publicar.
           </Typography>
         </Box>
+
+        {loadingProduct ? (
+          <Box className="soft-card form-section" sx={{ p: { xs: 3, md: 4 }, mb: 4 }}>
+            <Typography sx={{ color: 'rgba(180, 188, 200, 0.85)' }}>Carregando dados do produto...</Typography>
+          </Box>
+        ) : null}
 
         <Grid container spacing={4}>
           <Grid item xs={12} md={7}>
@@ -310,8 +384,8 @@ const MusicianProductForm = () => {
                 <Button variant="outlined" component={RouterLink} to="/musico" sx={{ borderColor: 'rgba(242, 244, 248, 0.35)', color: '#f2f4f8' }}>
                   Voltar ao painel
                 </Button>
-                <Button variant="contained" onClick={handleSubmit} disabled={busy} sx={{ backgroundColor: '#c50912' }}>
-                  {busy ? 'Publicando...' : 'Publicar produto'}
+                <Button variant="contained" onClick={handleSubmit} disabled={busy || loadingProduct} sx={{ backgroundColor: '#c50912' }}>
+                  {busy ? (isEditMode ? 'Salvando...' : 'Publicando...') : isEditMode ? 'Salvar alteracoes' : 'Publicar produto'}
                 </Button>
               </Box>
             </Box>

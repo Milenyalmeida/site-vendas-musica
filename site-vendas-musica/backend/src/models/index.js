@@ -5,6 +5,7 @@ import ProductImage from './ProductImage.js';
 import Order from './Order.js';
 import OrderItem from './OrderItem.js';
 import Payment from './Payment.js';
+import Subscription from './Subscription.js';
 
 User.hasOne(UserCredential, {
   foreignKey: 'userId',
@@ -22,6 +23,9 @@ ProductImage.belongsTo(Product, { foreignKey: 'productId' });
 User.hasMany(Order, { foreignKey: 'userId' });
 Order.belongsTo(User, { foreignKey: 'userId', as: 'customer' });
 
+User.hasMany(Subscription, { foreignKey: 'userId', as: 'subscriptions' });
+Subscription.belongsTo(User, { foreignKey: 'userId', as: 'subscriber' });
+
 Order.hasMany(OrderItem, { foreignKey: 'orderId', as: 'items' });
 OrderItem.belongsTo(Order, { foreignKey: 'orderId' });
 
@@ -31,4 +35,4 @@ OrderItem.belongsTo(Product, { foreignKey: 'productId' });
 Order.hasMany(Payment, { foreignKey: 'orderId', as: 'payments' });
 Payment.belongsTo(Order, { foreignKey: 'orderId' });
 
-export { User, UserCredential, Product, ProductImage, Order, OrderItem, Payment };
+export { User, UserCredential, Product, ProductImage, Order, OrderItem, Payment, Subscription };
