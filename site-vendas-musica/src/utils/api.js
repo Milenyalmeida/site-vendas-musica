@@ -1,5 +1,7 @@
 import { clearAuthSession, getApiBaseUrl, getAuthToken } from './auth';
 
+const REQUEST_TIMEOUT_MS = 20000;
+
 const parseJson = async (response) => {
   const text = await response.text();
   if (!text) return null;
@@ -22,7 +24,8 @@ export const apiRequest = async (path, options = {}) => {
     method = 'GET',
     body,
     headers = {},
-    token
+    token,
+    timeoutMs = REQUEST_TIMEOUT_MS
   } = options;
 
   const authToken = token || getAuthToken();
@@ -39,16 +42,36 @@ export const apiRequest = async (path, options = {}) => {
     requestHeaders.Authorization = `Bearer ${authToken}`;
   }
 
-  const response = await fetch(`${getApiBaseUrl()}${path}`, {
-    method,
-    headers: requestHeaders,
-    body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body)
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+
+  let response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${path}`, {
+      method,
+      headers: requestHeaders,
+      body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
+      signal: controller.signal
+    });
+  } catch (networkError) {
+    if (networkError?.name === 'AbortError') {
+      const timeoutError = new Error('A requisicao demorou demais. Tente novamente.');
+      timeoutError.status = 408;
+      throw timeoutError;
+    }
+
+    const requestError = new Error('Falha de conexao com o servidor. Verifique sua internet/API.');
+    requestError.status = 0;
+    requestError.cause = networkError;
+    throw requestError;
+  } finally {
+    clearTimeout(timeout);
+  }
 
   const data = await parseJson(response);
 
   if (!response.ok) {
-    const message = data?.error || 'Request failed';
+    const message = data?.error || `Request failed with status ${response.status}`;
     const error = new Error(message);
     error.status = response.status;
     error.data = data;

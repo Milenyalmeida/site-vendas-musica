@@ -2,10 +2,13 @@ import { Router } from 'express';
 import { authRequired, ownerOnly } from '../middleware/auth.js';
 import { Product, Order, OrderItem } from '../models/index.js';
 import { preferenceClient } from '../config/mercadopago.js';
+import { isValidUuid, normalizePositiveInteger } from '../utils/validation.js';
 
 const router = Router();
 
 const FRONTEND_FALLBACK_URL = 'http://localhost:3000';
+const CHECKOUT_MAX_ITEMS = 50;
+const MAX_QUANTITY_PER_ITEM = 20;
 
 const getFrontendBaseUrl = () => (process.env.FRONTEND_URL || FRONTEND_FALLBACK_URL).replace(/\/+$/, '');
 
@@ -131,7 +134,24 @@ router.post('/checkout', authRequired, async (req, res) => {
       return res.status(400).json({ error: 'Items are required' });
     }
 
-    const productIds = [...new Set(items.map((item) => item.productId).filter(Boolean))];
+    if (items.length > CHECKOUT_MAX_ITEMS) {
+      return res.status(400).json({ error: `Maximum ${CHECKOUT_MAX_ITEMS} items per checkout` });
+    }
+
+    const normalizedItems = items
+      .map((item) => {
+        const productId = String(item?.productId || '').trim();
+        const quantity = normalizePositiveInteger(item?.quantity ?? 1, { min: 1, max: MAX_QUANTITY_PER_ITEM });
+
+        if (!isValidUuid(productId) || quantity === null) {
+          return null;
+        }
+
+        return { productId, quantity };
+      })
+      .filter(Boolean);
+
+    const productIds = [...new Set(normalizedItems.map((item) => item.productId))];
     if (productIds.length === 0) {
       return res.status(400).json({ error: 'Invalid item payload' });
     }
@@ -146,14 +166,13 @@ router.post('/checkout', authRequired, async (req, res) => {
 
     const productMap = new Map(products.map((product) => [product.id, product]));
 
-    const orderItems = items
+    const orderItems = normalizedItems
       .map((item) => {
         const product = productMap.get(item.productId);
         if (!product) return null;
-        const quantity = Math.max(Number(item.quantity || 1), 1);
         return {
           product,
-          quantity,
+          quantity: item.quantity,
           price: Number(product.price)
         };
       })

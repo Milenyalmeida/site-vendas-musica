@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { Product, ProductImage, User } from '../models/index.js';
 import { authRequired, ownerOnly } from '../middleware/auth.js';
+import { isValidUuid, normalizeImageUrl, normalizePrice, normalizeText } from '../utils/validation.js';
 
 const router = Router();
 
@@ -11,16 +12,12 @@ const PLAN_LIMITS = {
   premium: Number.POSITIVE_INFINITY
 };
 
-const normalizePrice = (value) => {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0) return null;
-  return Number(parsed.toFixed(2));
-};
-
 const normalizeStatus = (value, fallback = 'draft') => {
   if (typeof value !== 'string') return fallback;
   return allowedStatus.has(value) ? value : fallback;
 };
+
+const IMAGE_TYPES = new Set(['cover', 'thumbnail', 'gallery']);
 
 const getPlanLimit = (user) => {
   const planKey = String(user?.subscriptionPlan || '').toLowerCase();
@@ -111,6 +108,10 @@ router.get('/admin/all', authRequired, ownerOnly, async (_req, res) => {
 
 router.get('/:id', async (req, res) => {
   try {
+    if (!isValidUuid(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid product id' });
+    }
+
     const product = await Product.findByPk(req.params.id, {
       include: [
         { model: ProductImage, as: 'images' },
@@ -136,13 +137,16 @@ router.get('/:id', async (req, res) => {
 router.post('/', authRequired, ownerOnly, async (req, res) => {
   try {
     const { title, description, category, price, status } = req.body;
+    const normalizedTitle = normalizeText(title, { minLength: 2, maxLength: 150 });
+    const normalizedDescription = normalizeText(description, { minLength: 10, maxLength: 5000 });
+    const normalizedCategory = normalizeText(category, { minLength: 2, maxLength: 80 });
 
-    if (!title || !description || !category || price === undefined || price === null) {
+    if (!normalizedTitle || !normalizedDescription || !normalizedCategory || price === undefined || price === null) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    const normalizedPrice = normalizePrice(price);
-    if (normalizedPrice === null) {
+    const parsedPrice = normalizePrice(price);
+    if (parsedPrice === null) {
       return res.status(400).json({ error: 'Invalid price' });
     }
 
@@ -156,10 +160,10 @@ router.post('/', authRequired, ownerOnly, async (req, res) => {
     }
 
     const product = await Product.create({
-      title: String(title).trim(),
-      description: String(description).trim(),
-      category: String(category).trim(),
-      price: normalizedPrice,
+      title: normalizedTitle,
+      description: normalizedDescription,
+      category: normalizedCategory,
+      price: parsedPrice,
       status: normalizedStatus,
       ownerId: req.user.id
     });
@@ -173,6 +177,10 @@ router.post('/', authRequired, ownerOnly, async (req, res) => {
 
 router.put('/:id', authRequired, ownerOnly, async (req, res) => {
   try {
+    if (!isValidUuid(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid product id' });
+    }
+
     const product = await Product.findByPk(req.params.id);
 
     if (!product) {
@@ -185,24 +193,36 @@ router.put('/:id', authRequired, ownerOnly, async (req, res) => {
 
     const updates = {};
 
-    if (typeof req.body.title === 'string' && req.body.title.trim()) {
-      updates.title = req.body.title.trim();
+    if (typeof req.body.title === 'string') {
+      const normalizedTitle = normalizeText(req.body.title, { minLength: 2, maxLength: 150 });
+      if (!normalizedTitle) {
+        return res.status(400).json({ error: 'Invalid title' });
+      }
+      updates.title = normalizedTitle;
     }
 
-    if (typeof req.body.description === 'string' && req.body.description.trim()) {
-      updates.description = req.body.description.trim();
+    if (typeof req.body.description === 'string') {
+      const normalizedDescription = normalizeText(req.body.description, { minLength: 10, maxLength: 5000 });
+      if (!normalizedDescription) {
+        return res.status(400).json({ error: 'Invalid description' });
+      }
+      updates.description = normalizedDescription;
     }
 
-    if (typeof req.body.category === 'string' && req.body.category.trim()) {
-      updates.category = req.body.category.trim();
+    if (typeof req.body.category === 'string') {
+      const normalizedCategory = normalizeText(req.body.category, { minLength: 2, maxLength: 80 });
+      if (!normalizedCategory) {
+        return res.status(400).json({ error: 'Invalid category' });
+      }
+      updates.category = normalizedCategory;
     }
 
     if (req.body.price !== undefined) {
-      const normalizedPrice = normalizePrice(req.body.price);
-      if (normalizedPrice === null) {
+      const parsedPrice = normalizePrice(req.body.price);
+      if (parsedPrice === null) {
         return res.status(400).json({ error: 'Invalid price' });
       }
-      updates.price = normalizedPrice;
+      updates.price = parsedPrice;
     }
 
     if (req.body.status !== undefined) {
@@ -234,6 +254,10 @@ router.put('/:id', authRequired, ownerOnly, async (req, res) => {
 
 router.delete('/:id', authRequired, ownerOnly, async (req, res) => {
   try {
+    if (!isValidUuid(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid product id' });
+    }
+
     const product = await Product.findByPk(req.params.id);
 
     if (!product) {
@@ -255,9 +279,14 @@ router.delete('/:id', authRequired, ownerOnly, async (req, res) => {
 router.post('/:id/images', authRequired, ownerOnly, async (req, res) => {
   try {
     const { url, type } = req.body;
+    const normalizedUrl = normalizeImageUrl(url);
 
-    if (!url || typeof url !== 'string') {
-      return res.status(400).json({ error: 'Image url is required' });
+    if (!isValidUuid(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid product id' });
+    }
+
+    if (!normalizedUrl) {
+      return res.status(400).json({ error: 'A valid image url is required' });
     }
 
     const product = await Product.findByPk(req.params.id);
@@ -269,9 +298,14 @@ router.post('/:id/images', authRequired, ownerOnly, async (req, res) => {
       return res.status(403).json({ error: 'You can only update your own products' });
     }
 
+    const normalizedType = String(type || 'gallery').trim().toLowerCase();
+    if (!IMAGE_TYPES.has(normalizedType)) {
+      return res.status(400).json({ error: 'Invalid image type. Use cover, thumbnail or gallery' });
+    }
+
     const image = await ProductImage.create({
-      url: url.trim(),
-      type: typeof type === 'string' && type.trim() ? type.trim() : 'gallery',
+      url: normalizedUrl,
+      type: normalizedType,
       productId: product.id
     });
 

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authRequired } from '../middleware/auth.js';
 import { Subscription } from '../models/index.js';
 import { preferenceClient } from '../config/mercadopago.js';
+import { isLikelyValidCpf, normalizeDigits, normalizeText } from '../utils/validation.js';
 
 const router = Router();
 
@@ -22,8 +23,6 @@ const PLAN_LABELS = {
 const getFrontendBaseUrl = () => (process.env.FRONTEND_URL || FRONTEND_FALLBACK_URL).replace(/\/+$/, '');
 
 const toMoney = (value) => Number(Number(value).toFixed(2));
-
-const normalizeDigits = (value) => String(value || '').replace(/\D+/g, '');
 
 const createPreferenceWithFallback = async (payload) => {
   try {
@@ -52,7 +51,7 @@ router.post('/checkout', authRequired, async (req, res) => {
 
     const planId = String(req.body?.planId || '').trim().toLowerCase();
     const billingCycle = String(req.body?.billingCycle || '').trim().toLowerCase();
-    const customerName = String(req.body?.customerName || '').trim();
+    const customerName = normalizeText(req.body?.customerName, { minLength: 5, maxLength: 120 });
     const customerDocument = normalizeDigits(req.body?.customerDocument);
     const customerPhone = normalizeDigits(req.body?.customerPhone);
 
@@ -64,7 +63,7 @@ router.post('/checkout', authRequired, async (req, res) => {
       return res.status(400).json({ error: 'Ciclo invalido. Use monthly ou annual.' });
     }
 
-    if (!customerName || customerDocument.length < 11 || customerPhone.length < 10) {
+    if (!customerName || !isLikelyValidCpf(customerDocument) || customerPhone.length < 10 || customerPhone.length > 13) {
       return res.status(400).json({ error: 'Informe nome completo, CPF e telefone validos.' });
     }
 

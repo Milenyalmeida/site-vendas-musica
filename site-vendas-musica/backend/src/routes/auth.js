@@ -4,6 +4,7 @@ import { Op } from 'sequelize';
 import { authRequired } from '../middleware/auth.js';
 import { issueToken } from '../utils/jwt.js';
 import { User, UserCredential } from '../models/index.js';
+import { normalizeText } from '../utils/validation.js';
 
 const router = Router();
 
@@ -85,7 +86,7 @@ const applyAccessType = (user, userType) => {
 
 router.post('/register', async (req, res) => {
   try {
-    const name = String(req.body?.name || '').trim();
+    const name = normalizeText(req.body?.name, { minLength: 2, maxLength: 120 });
     const emailCandidates = getEmailCandidates(req.body?.email);
     const email = emailCandidates[0];
     const password = String(req.body?.password || '');
@@ -93,6 +94,10 @@ router.post('/register', async (req, res) => {
 
     if (!name || !email || !password) {
       return res.status(400).json({ error: 'Name, email and password are required' });
+    }
+
+    if (email.length > 254 || !email.includes('@')) {
+      return res.status(400).json({ error: 'Invalid email' });
     }
 
     if (password.length < MIN_PASSWORD_LENGTH) {
