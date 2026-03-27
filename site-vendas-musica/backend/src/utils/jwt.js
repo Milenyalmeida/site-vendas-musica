@@ -1,4 +1,7 @@
 import jwt from 'jsonwebtoken';
+import dotenv from 'dotenv';
+
+dotenv.config();
 
 const resolveType = (user) => {
   if (user?.type === 'musico') {
@@ -14,6 +17,19 @@ const resolveType = (user) => {
 
 const toLegacyRole = (type) => (type === 'musico' ? 'owner' : 'client');
 
+const getJwtSecret = () => {
+  const secret = process.env.JWT_SECRET?.trim();
+  
+  if (!secret || secret === 'change_me' || secret.length < 8) {
+    throw new Error(
+      'JWT_SECRET must be set in environment variables and be at least 8 characters long. ' +
+      'Current value is invalid or too weak.'
+    );
+  }
+  
+  return secret;
+};
+
 export const issueToken = (user) => {
   const type = resolveType(user);
 
@@ -28,7 +44,7 @@ export const issueToken = (user) => {
       subscriptionCycle: user.subscriptionCycle || 'monthly',
       subscriptionStatus: user.subscriptionStatus || 'inactive'
     },
-    process.env.JWT_SECRET,
+    getJwtSecret(),
     { expiresIn: '2h' }
   );
 };
