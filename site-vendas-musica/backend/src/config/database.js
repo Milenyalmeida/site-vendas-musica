@@ -25,8 +25,16 @@ const commonOptions = {
     : {}
 };
 
-const sequelize = process.env.DATABASE_URL
-  ? new Sequelize(process.env.DATABASE_URL, commonOptions)
+const databaseUrl = process.env.DATABASE_URL?.trim();
+
+if (databaseUrl && !/^postgres(ql)?:\/\//i.test(databaseUrl)) {
+  throw new Error(
+    'DATABASE_URL invalida. Use o formato postgresql://USER:PASSWORD@HOST:5432/DB_NAME'
+  );
+}
+
+const sequelize = databaseUrl
+  ? new Sequelize(databaseUrl, commonOptions)
   : new Sequelize(process.env.DB_NAME, process.env.DB_USER, process.env.DB_PASSWORD, {
       ...commonOptions,
       host: process.env.DB_HOST,
